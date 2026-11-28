@@ -370,7 +370,8 @@ const mismaMarca = (a, b) => { const x = normalizar(a), y = normalizar(b); retur
  * homologaciones). No se juntan los grupos con nombre propio (`origen: "propio"`) ni los completados a mano con la cifra del fabricante (`fuenteWltp`).
  * Agrupación por enlace completo: los grupos, de más a menos matriculaciones, entran en el primer grupo juntado con el que son compatibles TODOS (no se encadena).
  * El grupo resultante: potencia del miembro con más matriculaciones (y `kwRango` si hay varias), autonomía la MENOR (y `kmMax` si hay otra mayor) y consumo el MAYOR (prudente),
- * años en unión, unidades en suma, tracción la común; batería y carga solo si coinciden (±0,5) en todos los miembros, si no quedan sin dato.
+ * años en unión, unidades en suma, tracción la común; batería y carga (cada una por separado): la menor, si todos los miembros que tienen el dato coinciden (±0,5)
+ * y al menos uno lo tiene; si discrepan, sin dato (decisión del usuario, 28-nov-2026: antes hacía falta el dato en todos los miembros).
  * → { grupos, juntados: [{ id, miembros: [ids], n }], idsFusionados: { idViejo: idNuevo } (solo los que cambian), antes, despues }
  */
 export const TOLERANCIA_FUSION = 0.03;
@@ -396,8 +397,12 @@ export function fusionarGrupos(grupos, { tol = TOLERANCIA_FUSION } = {}) {
       if (c.length === 1) { salida.push(c[0]); continue; }
       const rep = c[0];
       const kws = c.map((m) => m.kw), kms = c.map((m) => m.km);
-      const igual = (campo, tolAbs) => c.every((m) => m[campo] != null && Math.abs(m[campo] - rep[campo]) <= tolAbs);
-      const bateria = c.every((m) => m.origen === "openev") && igual("bateriaKwh", 0.5);
+      // de los miembros que tienen el dato: la menor si todos coinciden (±tolAbs); si nadie lo tiene o discrepan, null
+      const comun = (campo, tolAbs) => {
+        const v = c.filter((m) => m.origen === "openev" && m[campo] != null).map((m) => m[campo]);
+        return v.length && Math.max(...v) - Math.min(...v) <= tolAbs ? Math.min(...v) : null;
+      };
+      const bateria = comun("bateriaKwh", 0.5), carga = comun("cargaMaxKw", 0.5);
       const g = {
         ...rep, km: Math.min(...kms), wh: Math.max(...c.map((m) => m.wh)),
         anios: [...new Set(c.flatMap((m) => m.anios))].sort((a, b) => a - b), n: c.reduce((s, m) => s + m.n, 0),
@@ -405,10 +410,9 @@ export function fusionarGrupos(grupos, { tol = TOLERANCIA_FUSION } = {}) {
       delete g.bateriaKwh; delete g.cargaMaxKw; delete g.origen;
       if (Math.max(...kms) !== g.km) g.kmMax = Math.max(...kms);
       if (Math.min(...kws) !== Math.max(...kws)) g.kwRango = [Math.min(...kws), Math.max(...kws)];
-      if (bateria) {
-        g.bateriaKwh = Math.min(...c.map((m) => m.bateriaKwh)); g.origen = "openev";
-        if (igual("cargaMaxKw", 0.5)) g.cargaMaxKw = Math.min(...c.map((m) => m.cargaMaxKw));
-      }
+      if (bateria != null) g.bateriaKwh = bateria;
+      if (carga != null) g.cargaMaxKw = carga;
+      if (bateria != null || carga != null) g.origen = "openev";
       const nuevo = idGrupo(g);
       for (const m of c) { const viejo = idGrupo(m); if (viejo !== nuevo) idsFusionados[viejo] = nuevo; }
       juntados.push({ id: nuevo, miembros: c.map(idGrupo), n: g.n });
@@ -597,7 +601,7 @@ export function informeVehiculos({ meta, meses, acc, fin, wltp, propiosRes, cruc
     L.push(`Versiones casi iguales juntadas (decisión del usuario, 28-nov-2026): mismo modelo, misma tracción (o las dos sin tracción conocida), consumo WLTP y autonomía WLTP a menos del ${pct(fusion.tol)} entre sí (sobre el menor); los kW de la DGT no se usan ni para juntar ni para separar; no se juntan los de nombre propio ni los completados a mano.`);
     L.push(`  Grupos antes: ${num(fusion.antes)}; después: ${num(fusion.despues)} (${num(fusion.antes - fusion.despues)} menos); resultantes de juntar: ${num(fusion.juntados.length)} (de ${num(fusion.juntados.reduce((s, j) => s + j.miembros.length, 0))} grupos); ids viejos que apuntan a uno nuevo: ${num(Object.keys(fusion.idsFusionados).length)}; matriculaciones: ${num(suma(fusion.grupos))} (las mismas).`);
     const conBat = (gs) => gs.filter((g) => g.bateriaKwh != null).length, conCarga = (gs) => gs.filter((g) => g.cargaMaxKw != null).length;
-    L.push(`  Con batería: ${num(conBat(fin.grupos))} antes, ${num(conBat(fusion.grupos))} después; con carga máxima: ${num(conCarga(fin.grupos))} antes, ${num(conCarga(fusion.grupos))} después (solo si coinciden en todos los miembros). Ids viejos descartados por coincidir con un grupo vivo: ${num(fusion.colisiones)}.`);
+    L.push(`  Con batería: ${num(conBat(fin.grupos))} antes, ${num(conBat(fusion.grupos))} después; con carga máxima: ${num(conCarga(fin.grupos))} antes, ${num(conCarga(fusion.grupos))} después (la menor si coinciden todos los miembros que tienen el dato). Ids viejos descartados por coincidir con un grupo vivo: ${num(fusion.colisiones)}.`);
     const anchos = fusion.grupos.filter((g) => g.kwRango && g.kwRango[1] > 1.5 * g.kwRango[0]);
     L.push(`  Grupos juntados con una potencia DGT muy distinta entre miembros (el mayor kW más de 1,5 veces el menor): ${num(anchos.length)} de ${num(fusion.grupos.filter((g) => g.kwRango).length)} con rango de kW; la etiqueta de la página no enseña los kW de un grupo juntado con rango. Ejemplos: ${anchos.slice(0, 3).map((g) => `${g.marca} ${g.modelo} ${g.kwRango[0]}–${g.kwRango[1]} kW`).join("; ") || "ninguno"}.`);
     L.push(`  El grupo juntado lleva la autonomía MENOR y el consumo MAYOR de sus miembros (prudente), los años en unión, la suma de unidades y la potencia del miembro con más matriculaciones (con su rango si hay varias); batería y carga solo si coinciden en todos.`);

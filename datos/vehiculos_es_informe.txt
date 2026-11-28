@@ -92,7 +92,7 @@ Corte por autonomía: al menos 250 km WLTP, sobre la autonomía completada (deci
 
 Versiones casi iguales juntadas (decisión del usuario, 28-nov-2026): mismo modelo, misma tracción (o las dos sin tracción conocida), consumo WLTP y autonomía WLTP a menos del 3 % entre sí (sobre el menor); los kW de la DGT no se usan ni para juntar ni para separar; no se juntan los de nombre propio ni los completados a mano.
   Grupos antes: 2441; después: 1038 (1403 menos); resultantes de juntar: 542 (de 1945 grupos); ids viejos que apuntan a uno nuevo: 1443; matriculaciones: 359.051 (las mismas).
-  Con batería: 538 antes, 190 después; con carga máxima: 182 antes, 73 después (solo si coinciden en todos los miembros). Ids viejos descartados por coincidir con un grupo vivo: 3.
+  Con batería: 538 antes, 198 después; con carga máxima: 182 antes, 75 después (la menor si coinciden todos los miembros que tienen el dato). Ids viejos descartados por coincidir con un grupo vivo: 3.
   Grupos juntados con una potencia DGT muy distinta entre miembros (el mayor kW más de 1,5 veces el menor): 30 de 69 con rango de kW; la etiqueta de la página no enseña los kW de un grupo juntado con rango. Ejemplos: Aiways U5 60–150 kW; Alpine A290 78–160 kW; Alpine A290 78–130 kW.
   El grupo juntado lleva la autonomía MENOR y el consumo MAYOR de sus miembros (prudente), los años en unión, la suma de unidades y la potencia del miembro con más matriculaciones (con su rango si hay varias); batería y carga solo si coinciden en todos.
   Medida de la tolerancia (grupos que quedan; versiones del Tesla Model 3 en su año de matriculación con más opciones):
@@ -269,5 +269,5 @@ Ejemplos: Toyota y Tesla (tal como quedan; entre corchetes, los tipos ITV más f
   Toyota Proace City Verso Elec · 100 kW · 340 km · 183 Wh/km · 2024,2025,2026 · 34 uds [M / ZKUZ-57A0CA]
   Toyota Proace City Verso Elec · 100 kW · 340 km · 184 Wh/km · 2025,2026 · 136 uds [M / ZKUZ-57A0CA]
 
-Fichero: 225,2 KB · lectura y proceso en 29 s.
+Fichero: 225,5 KB · lectura y proceso en 18 s.
 Se regenera a mano: node tools/matriculaciones.mjs (la caché de zips queda fuera del repo; --refrescar vuelve a bajarlos).

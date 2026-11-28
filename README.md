@@ -1,4 +1,6 @@
-# Calculadora de Consumo · Toyota C-HR+
+# Calculadora de Consumo
+
+Coche de referencia: Toyota C-HR+ (factor de consumo 1); con la ficha «Mi coche» sirve para cualquier eléctrico de la lista.
 
 Una página web que responde a una pregunta: **en este viaje, ¿hace falta cargar el coche?**
 

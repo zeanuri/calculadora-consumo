@@ -78,16 +78,22 @@ test("juntar: los de nombre propio y los completados a mano con la cifra del fab
   assert.equal(fusionarGrupos([g("E", 1, 400, 150, { origen: "propio" }), g("E", 1, 400, 150, { origen: "propio", kw: 2 })]).grupos.length, 2);
 });
 
-test("juntar: batería y carga solo si coinciden en todos los miembros; si no, sin dato", () => {
-  const con = (b, c) => g("Bat", 100, 400, 150, { origen: "openev", bateriaKwh: b, ...(c != null ? { cargaMaxKw: c } : {}) });
-  const iguales = fusionarGrupos([con(60, 100), { ...con(60, 100), km: 405 }]).grupos[0];
+test("juntar: batería y carga, cada una la menor si coinciden todos los miembros que tienen el dato; si discrepan, sin dato", () => {
+  const con = (b, c) => g("Bat", 100, 400, 150, { origen: "openev", ...(b != null ? { bateriaKwh: b } : {}), ...(c != null ? { cargaMaxKw: c } : {}) });
+  const iguales = fusionarGrupos([con(60, 100), { ...con(60.4, 100), km: 405 }]).grupos[0];
   assert.deepEqual([iguales.bateriaKwh, iguales.cargaMaxKw, iguales.origen], [60, 100, "openev"]);
   const cargaDistinta = fusionarGrupos([con(60, 100), { ...con(60, 150), km: 405 }]).grupos[0];
   assert.deepEqual([cargaDistinta.bateriaKwh, cargaDistinta.cargaMaxKw], [60, undefined], "la batería coincide, la carga no");
   const bateriaDistinta = fusionarGrupos([con(60, 100), { ...con(77, 100), km: 405 }]).grupos[0];
-  assert.deepEqual([bateriaDistinta.bateriaKwh, bateriaDistinta.cargaMaxKw, bateriaDistinta.origen], [undefined, undefined, undefined]);
-  const unoSinDato = fusionarGrupos([con(60, 100), g("Bat", 100, 405, 150)]).grupos[0];
-  assert.deepEqual([unoSinDato.bateriaKwh, unoSinDato.origen], [undefined, undefined], "si un miembro no tiene dato, no se afirma");
+  assert.deepEqual([bateriaDistinta.bateriaKwh, bateriaDistinta.cargaMaxKw, bateriaDistinta.origen], [undefined, 100, "openev"], "la carga coincide, la batería no");
+  const nadaComun = fusionarGrupos([con(60, 100), { ...con(77, 150), km: 405 }]).grupos[0];
+  assert.deepEqual([nadaComun.bateriaKwh, nadaComun.cargaMaxKw, nadaComun.origen], [undefined, undefined, undefined]);
+  const unoSinDato = fusionarGrupos([con(60, 100), g("Bat", 100, 405, 150, { n: 5 })]).grupos[0];
+  assert.deepEqual([unoSinDato.bateriaKwh, unoSinDato.cargaMaxKw, unoSinDato.origen], [60, 100, "openev"], "el miembro sin dato no impide darlo");
+  const soloCarga = fusionarGrupos([con(null, 100), { ...con(null, 100), km: 405 }]).grupos[0];
+  assert.deepEqual([soloCarga.bateriaKwh, soloCarga.cargaMaxKw, soloCarga.origen], [undefined, 100, "openev"]);
+  const nadie = fusionarGrupos([g("Bat", 100, 400, 150), g("Bat", 100, 405, 150, { n: 5 })]).grupos[0];
+  assert.deepEqual([nadie.bateriaKwh, nadie.cargaMaxKw, nadie.origen], [undefined, undefined, undefined]);
 });
 
 test("juntar: el mapa de ids viejos a nuevos; ninguna clave es un id vivo; todo valor lo es; se detecta una incoherencia", () => {
