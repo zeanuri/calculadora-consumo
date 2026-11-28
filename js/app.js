@@ -411,7 +411,7 @@ function sumarDias(fecha, dias) {
 function leyenda() {
   const rayita = (color, dash) => `<svg width="24" height="8" aria-hidden="true"><line x1="0" y1="4" x2="24" y2="4" stroke="${color}" stroke-width="3"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>`;
   const ul = h("ul", { class: "leyenda" });
-  ul.innerHTML = `<li>${rayita("#1D4ED8")}Tiempo previsto</li>`
+  ul.innerHTML = `<li>${rayita("#1B7A45")}Tiempo previsto</li>`
     + `<li>${rayita("#C2410C", "5 3")}Con más frío y viento (−5 °C, +10 km/h de cara)</li>`
     + `<li><svg width="14" height="10" aria-hidden="true"><rect width="14" height="10" fill="#E4E4DE"/></svg>Altitud</li>`;
   return ul;

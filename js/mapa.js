@@ -120,7 +120,7 @@ const rutas = new WeakMap(); // mapa → capas dibujadas (polilínea y marcadore
  * las paradas de carga). Sin `clase`: un dígito es "intermedio" y lo demás, "extremo".
  * Con menos de 2 puntos solo borra la ruta anterior. Devuelve la polilínea o null.
  */
-export function mostrarRuta(mapa, puntos, { color = "#1D4ED8", marcadores = [] } = {}) {
+export function mostrarRuta(mapa, puntos, { color = "#1B7A45", marcadores = [] } = {}) {
   const L = leaflet();
   const m = mapa?.mapa ?? mapa;
   const anteriores = rutas.get(m);

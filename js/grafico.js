@@ -7,7 +7,7 @@ import { MARGEN_RUTA } from "./contrato.js";
 import { descripcionGrafico, numero, NB } from "./vista.js";
 
 const COLOR = {
-  central: "#1D4ED8", adverso: "#C2410C", altitud: "#E4E4DE", rejilla: "#ECECE7", cero: "#9B1C1C",
+  central: "#1B7A45", adverso: "#C2410C", altitud: "#E4E4DE", rejilla: "#ECECE7", cero: "#9B1C1C",
   texto: "#4B5563", textoFuerte: "#374151", marca: "#6B7280", minimo: "#1B1F24", margen: "#B45309",
 };
 const FUENTE = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";

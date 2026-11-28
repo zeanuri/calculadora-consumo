@@ -6,7 +6,7 @@
 <title>Calculadora de Consumo</title>
 <meta name="description" content="Calcula si hace falta cargar en un viaje en coche eléctrico (batería a lo largo de la ruta, con el tiempo previsto y con más frío y viento) y planifica las paradas de carga.">
 <meta name="color-scheme" content="light">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231D4ED8'/%3E%3Cpath d='M18 4 8 18h7l-1 10 10-14h-7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B7A45'/%3E%3Cpath d='M18 4 8 18h7l-1 10 10-14h-7z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/app.css">
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -55,13 +55,13 @@
         <div class="campo">
           <label for="coche-sel-version">Versión</label>
           <select id="coche-sel-version" required aria-required="true" aria-describedby="ayuda-coche-lista"></select>
+          <p class="ayuda" id="ayuda-coche-lista">Eléctricos de batería matriculados en España desde 2020 con al menos 250 km de autonomía WLTP. La versión distingue la tracción (4x4 o 4x2) y la autonomía WLTP, y dice los años en que se vende.</p>
         </div>
         <div class="campo" id="coche-acabado-campo" hidden>
           <label for="coche-acabado">Acabado (opcional)</label>
           <select id="coche-acabado" aria-describedby="ayuda-coche-acabado"></select>
           <p class="ayuda" id="ayuda-coche-acabado">Es solo para que reconozcas tu coche: no cambia ningún cálculo.</p>
         </div>
-          <p class="ayuda" id="ayuda-coche-lista">Eléctricos de batería matriculados en España desde 2020 con al menos 250 km de autonomía WLTP. La versión distingue la tracción (4x4 o 4x2) y la autonomía WLTP, y dice los años en que se vende.</p>
         <p class="coche-falta"><button type="button" id="coche-no-esta" class="enlace-boton" aria-expanded="false" aria-controls="coche-falta">Mi coche no está</button></p>
         <p class="coche-falta" id="coche-falta" role="status" hidden>
           Tu coche no está en la lista. Mientras no se incluya, la calculadora no está disponible para él.
@@ -74,24 +74,24 @@
         <div class="campo">
           <label for="coche-bateria">Batería disponible</label>
           <div class="con-unidad"><input id="coche-bateria" inputmode="decimal" aria-describedby="ayuda-coche-bateria"><span class="unidad" aria-hidden="true">kWh</span></div>
+          <p class="ayuda" id="ayuda-coche-bateria">Lo que la calculadora toma como el 100 %.</p>
         </div>
         <div class="campo">
           <label for="coche-carga">Carga rápida máxima</label>
           <div class="con-unidad"><input id="coche-carga" inputmode="decimal" aria-describedby="ayuda-coche-carga"><span class="unidad" aria-hidden="true">kW</span></div>
+          <p class="ayuda" id="ayuda-coche-carga">Potencia máxima que admite tu coche en carga rápida.</p>
         </div>
       </div>
-      <p class="ayuda" id="ayuda-coche-bateria">Batería disponible: lo que la calculadora toma como el 100 %.</p>
-      <p class="ayuda" id="ayuda-coche-carga">Potencia máxima que admite tu coche en carga rápida.</p>
       <div class="campo">
         <label for="coche-factor">Factor de consumo de tu coche</label>
         <input id="coche-factor" readonly aria-describedby="ayuda-coche-factor">
+        <p class="ayuda" id="ayuda-coche-factor">Lo calcula la calculadora con el consumo WLTP de tu coche: 1 = gasta como un C-HR+; 1,1 = un 10 % más; 0,9 = un 10 % menos.</p>
       </div>
-      <p class="ayuda" id="ayuda-coche-factor">Lo calcula la calculadora con el consumo WLTP de tu coche: 1 = gasta como un C-HR+; 1,1 = un 10 % más; 0,9 = un 10 % menos.</p>
       <div class="campo">
         <label for="coche-ajuste">Ajuste por tu experiencia</label>
         <select id="coche-ajuste" aria-describedby="ayuda-coche-ajuste"></select>
+        <p class="ayuda" id="ayuda-coche-ajuste">Si en tus viajes gastas menos de lo que dice la calculadora, baja el ajuste; si gastas más, súbelo. ×0,95 = un 5 % menos.</p>
       </div>
-      <p class="ayuda" id="ayuda-coche-ajuste">Si en tus viajes gastas menos de lo que dice la calculadora, baja el ajuste; si gastas más, súbelo. ×0,95 = un 5 % menos.</p>
       <p id="coche-factor-usado" class="ayuda" role="status" hidden></p>
       <p id="coche-origen" class="ayuda coche-origen" role="status" hidden></p>
       <div id="coche-errores" class="errores" role="alert" tabindex="-1" hidden></div>
