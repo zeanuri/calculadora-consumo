@@ -9,10 +9,10 @@ import { dirname, join } from "node:path";
 import { parametros, simular, tramosSinteticos, meteoFija, masa } from "../js/motor.js";
 import { evaluarTrayecto, evaluarViaje } from "../js/veredicto.js";
 import {
-  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA, PAGOS, PAGO_DEFECTO,
+  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, MARGEN_EMPATE_MIN, TOPE_CARGA, EFICIENCIA_CARGA, PAGOS, PAGO_DEFECTO,
 } from "../js/contrato.js";
 import {
-  planificar, cambiarParada, alternativas, candidatos, cercanos, minutosCarga, potenciaCarga, puntosCurva, socNodos, distanciaKm,
+  planificar, cambiarParada, alternativas, candidatos, cercanos, precioDe, minutosCarga, potenciaCarga, puntosCurva, socNodos, distanciaKm,
 } from "../js/carga.js";
 import { planificarViaje, cambiarParadaViaje, alternativasViaje, cargarDatosCarga } from "../js/calculo.js";
 import { guardadoDeFormulario, leerGuardado, indiceHuecoPor, lugarDeFavorito, nombreDeFavorito } from "../js/formulario.js";
@@ -115,9 +115,10 @@ function verificar(plan, { adverso, soc0, minimo = 0 }, { tope = plan.topeUsado 
 
 test("constantes de la carga fijadas por el usuario", () => {
   assert.equal(RADIO_CARGA_DESTINO_KM, 10);
-  assert.deepEqual([RADIO_CARGADOR_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA], [3, 1.3, 40, 5, 80, 0.95]);
+  assert.deepEqual([RADIO_CARGADOR_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA], [3, 1.3, 40, 10, 80, 0.95]);
+  assert.equal(MARGEN_EMPATE_MIN, 5);
   assert.equal(PAGO_DEFECTO, "toyota_go");
-  assert.deepEqual(PAGOS, ["toyota_go", "toyota_active", "toyota_activeplus", "zunder_app", "tesla_app"]);
+  assert.deepEqual(PAGOS, ["directo", "toyota_go", "toyota_active", "toyota_activeplus", "zunder_app", "tesla_app"], "el pago directo va el primero; el de por defecto sigue siendo toyota_go");
 });
 
 test("candidatos: a ≤ 3 km de algún tramo, con su km, su desvío (2 × 1,3 × distancia) y la forma de pago", () => {
@@ -197,8 +198,8 @@ test("2. dos cargadores posibles: gana el de menor tiempo total; con un desvío 
   const r = cambiarParada(p2, 0, "rapido", grande);
   cerca(r.minutosDesvio, ((2 * 1.3 * r.paradas[0].distanciaKm) / 40) * 60, 1e-9);
   assert.ok(r.minutosDesvio > 10);
-  // y minutosTotal = conducir + desvío + cargar + 5 min por parada
-  cerca(r.minutosTotal, r.minutosConducir + r.minutosDesvio + r.minutosCargar + 5 * r.paradas.length, 1e-9);
+  // y minutosTotal = conducir + desvío + cargar + 10 min por parada
+  cerca(r.minutosTotal, r.minutosConducir + r.minutosDesvio + r.minutosCargar + MIN_POR_PARADA * r.paradas.length, 1e-9);
 });
 
 // ------------------------------------------------------------------------------------------------ 3. dos paradas
@@ -253,18 +254,18 @@ test("5. sin cargadores a 3 km: el mensaje de «no hay cargadores»; con cargado
   const p1 = planificar(lejos);
   assert.equal(p1.sinPlan, "sin_cargadores");
   assert.equal(p1.paradas.length, 0);
-  assert.equal(textosPlan(p1, { pago: "toyota_go" }).mensaje, "No hay cargadores de la lista en esta ruta (de momento, solo Bilbao-Madrid).");
+  assert.equal(textosPlan(p1, { pago: "toyota_go" }).mensaje, "No hay cargadores rápidos en esta ruta.");
   assert.equal(MENSAJE_SIN_CARGADORES, textosPlan(p1, {}).mensaje);
   // hay uno cerca, pero a 95 % del camino: no se llega a él con el 10 %
   const tarde = caso({ gasto, soc0: 70, cargadores: [cargador("tarde", en(gasto, 95))] });
   const p2 = planificar(tarde);
   assert.equal(p2.sinPlan, "imposible");
-  assert.equal(textosPlan(p2, { pago: "toyota_go", id: "ida" }).mensaje, "Con los cargadores de la lista no se puede hacer este trayecto.");
+  assert.equal(textosPlan(p2, { pago: "toyota_go", id: "ida" }).mensaje, "Con los cargadores rápidos conocidos no se puede hacer este trayecto.");
   assert.equal(MENSAJE_SIN_PLAN, textosPlan(p2, { id: "ida" }).mensaje);
   // hay cargadores cerca pero la forma de pago los deja fuera: lo dice con el nombre de la forma de pago
   const pago = planificar({ ...lejos, cargadores: [cargador("x", en(gasto, 50), { precios: { zunder_app: 0.5 } })] });
   assert.equal(pago.sinPlan, "pago");
-  assert.match(textosPlan(pago, { pago: "toyota_go" }).mensaje, /^Con «Tarjeta Toyota Go» no hay ningún cargador de la lista en esta ruta\.$/);
+  assert.match(textosPlan(pago, { pago: "toyota_go" }).mensaje, /^Con «Tarjeta Toyota Go» no hay ningún cargador rápido en esta ruta\.$/);
   // la salida por debajo del 10 % tampoco tiene plan
   const baja = planificar(caso({ gasto, soc0: 8, cargadores: [cargador("m", en(gasto, 1))] }));
   assert.equal(baja.sinPlan, "imposible");
@@ -533,7 +534,7 @@ test("carga en el destino: sin cargador a ≤ 10 km del destino (o sin precio pa
   const v = planificarViaje(viaje, { cargadores, curva: CURVA, P }).vuelta;
   assert.equal(v.sinPlan, "imposible");
   assert.equal(v.sinCargaDestino, true);
-  assert.equal(textosPlan(v, { pago: "toyota_go", id: "vuelta" }).mensaje, "Con los cargadores de la lista no se puede hacer este trayecto. No hay cargadores de la lista a menos de 10 km del destino.");
+  assert.equal(textosPlan(v, { pago: "toyota_go", id: "vuelta" }).mensaje, "Con los cargadores rápidos conocidos no se puede hacer este trayecto. No hay cargadores rápidos a menos de 10 km del destino.");
   // un «no se puede» de la ida no habla del destino
   assert.equal(textosPlan(planificar(caso({ gasto, soc0: 70, cargadores: [cargador("tarde", en(gasto, 95))] })), { id: "ida" }).mensaje, MENSAJE_SIN_PLAN);
 });
@@ -589,13 +590,14 @@ test("10. datos/cargadores.json: ids únicos, lat/lon en España y precios null 
     assert.ok(c.lat > 36 && c.lon > -9.5, `${c.id}: coordenadas`);
     assert.ok(Number.isFinite(c.potenciaKw) && c.potenciaKw > 0, `${c.id}: potenciaKw`);
     assert.ok(Number.isInteger(c.tomasCc) && c.tomasCc > 0, `${c.id}: tomasCc`);
-    assert.deepEqual(Object.keys(c.precios).sort(), [...PAGOS].sort(), `${c.id}: precios con las cinco formas de pago`);
+    assert.deepEqual(Object.keys(c.precios).filter((k) => k !== "directo").sort(), PAGOS.filter((k) => k !== "directo").sort(), `${c.id}: precios con las cinco formas de pago (y «directo» solo si hay un dato real)`);
+    assert.ok(c.precios.directo === undefined || (typeof c.precios.directo === "number" && c.precios.directo > 0), `${c.id}: precios.directo`);
     for (const [k, v] of Object.entries(c.precios)) assert.ok(v === null || (typeof v === "number" && v > 0 && v < 2), `${c.id}.${k} = ${v}`);
     assert.ok(Object.values(c.precios).some((v) => v !== null), `${c.id}: sin ningún precio no sirve para nada`);
   }
   // Tesla solo con la app de Tesla; con la tarjeta Toyota no vale
   for (const c of CARGADORES.filter((x) => x.operador === "Tesla")) {
-    assert.ok(c.precios.tesla_app > 0 && PAGOS.filter((p) => p !== "tesla_app").every((p) => c.precios[p] === null), c.id);
+    assert.ok(c.precios.tesla_app > 0 && PAGOS.filter((p) => p !== "tesla_app" && p !== "directo").every((p) => c.precios[p] === null), c.id);
   }
   for (const c of CARGADORES.filter((x) => x.precios.zunder_app !== null)) assert.equal(c.operador, "Zunder", c.id);
 });
@@ -656,7 +658,7 @@ test("ruta real Bilbao-Burgos con los cargadores reales: plan válido con cada f
     if (plan.sinPlan) { assert.ok(["sin_cargadores", "pago", "imposible"].includes(plan.sinPlan)); continue; }
     verificar(plan, a);
     for (const p of plan.paradas) {
-      assert.ok(p.precio > 0 && p.precio === p.cargador.precios[pago], `${pago}: ${p.id}`);
+      assert.ok(p.precio > 0 && p.precio === precioDe(p.cargador, pago), `${pago}: ${p.id}`);
       assert.ok(p.distanciaKm <= 3);
     }
     if (pago === "tesla_app") assert.ok(plan.paradas.every((p) => p.cargador.operador === "Tesla"));
@@ -690,7 +692,7 @@ test("textos de una parada y de los totales, como en el encargo", () => {
   assert.equal(sn(textoAlternativa({ cargador: { nombre: "Burgos, Arlanzón", operador: "Iberdrola | bp pulse" }, km: 150.2, desvioKm: 2.4, precio: 0.61 })), "Burgos, Arlanzón (Iberdrola / bp pulse) · km 150 · desvío 2 km · 0,61 €/kWh");
   assert.match(sn(textoAlternativa({ cargador: { nombre: "X", operador: "Y" }, km: 5, desvioKm: 0.1, precio: 0.6 })), /sin desvío · 0,60 €\/kWh$/);
   assert.equal(nombrePago("tesla_app"), "App de Tesla");
-  assert.deepEqual(PAGOS.map(nombrePago), ["Tarjeta Toyota Go", "Tarjeta Toyota Active", "Tarjeta Toyota Active+", "App de Zunder", "App de Tesla"]);
+  assert.deepEqual(PAGOS.map(nombrePago), ["Pago directo en el cargador", "Tarjeta Toyota Go", "Tarjeta Toyota Active", "Tarjeta Toyota Active+", "App de Zunder", "App de Tesla"]);
 });
 
 test("«cargas hasta» nunca pasa de 80 % cuando el tope es 80, ni «llegas con» redondea hacia arriba", () => {

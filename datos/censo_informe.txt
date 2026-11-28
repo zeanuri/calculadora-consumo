@@ -1,0 +1,68 @@
+INFORME DE DIFERENCIAS · censo oficial de puntos de recarga frente a la lista revisada (cargadores.json) · 2026-11-28
+Fuente: https://nap.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml · publicado 2026-11-28T10:16:26.823+01:00 · versión 20261128
+cargadores.json no se ha tocado: este informe es para revisar a mano.
+
+CIFRAS
+  Instalaciones leídas: 12.161 · estaciones con CCS ≥ 50 kW: 4819 (en censo.json: 4799; excluidas por estar a ≤ 150 m de un sitio revisado: 20).
+  Operadores sin casar: 56 operadores en 125 estaciones (2,6 %); esas estaciones no valen con ninguna forma de pago.
+      24  ES*CEL Energía Distribuida del Norte S.A.
+      12  ES*MGC Consejo Insular de la Energía de Gran Canaria
+       7  ES*EPK MAKSU ESPAÑA SL
+       6  ES*ENE ENERGEA CONSULTING Y ASESORES SL
+       4  ES*071 COSTCO WHOLESALE SPAIN SLU
+       4  ES*ICP INSTAVOLT SL
+       4  ES*ZCN ZERO CARBON EMOBILITY, S.L.
+       3  ES*AEN AENA S.M.E., S.A.
+  Casadas por inferencia (Charging Together → Iberdrola | bp pulse; Punto Recargas → Powerdot): 633 estaciones.
+  Descartadas: 0 sin coordenadas en España; 177 instalaciones con continua «Tipo 2» ≥ 50 kW y ningún CCS (no cuentan).
+  Estaciones en el censo.json anterior: 4799 (ahora 4799).
+
+SITIOS REVISADOS (29) · «en el censo» = estación del mismo operador a ≤ 300 m · kW y tomas: nuestros → censo
+  NO  barakaldo-ikea             Acciona, 120 kW, 2 tomas · lo más cercano: Repsol a 180 m · Acciona más cercano a 49,2 km
+  SÍ  barakaldo-ibis                 6 m · 100 → 100 kW · 4 → 4 tomas · dato de 2025-09-03
+  NO  barakaldo-aldi-lutxana     Atlante, 100 kW, 4 tomas · lo más cercano: Repsol a 1,7 km · Atlante más cercano a 4,6 km
+  SÍ  sestao-repsol-galindo         83 m · 160 → 180 kW (≠) · 4 → 3 tomas (≠) · dato de 2026-02-25
+  NO  miranda-leclerc            Iberdrola | bp pulse, 180 kW, 6 tomas · lo más cercano: Iberdrola a 5 m · Iberdrola | bp pulse más cercano a 1,1 km
+  NO  zunder-pancorbo            Zunder, 340 kW, 4 tomas · lo más cercano: Iberdrola a 1,3 km · Zunder más cercano a 14,5 km
+  NO  zunder-el-alfoz            Zunder, 360 kW, 14 tomas · lo más cercano: Iberdrola a 1,3 km · Zunder más cercano a 4,6 km
+  SÍ  villagonzalo-abadesa          10 m · 350 → 350 kW · 10 → 8 tomas (≠) · dato de 2025-03-12
+  SÍ  burgos-arlanzon               61 m · 200 → 200 kW · 8 → 8 tomas · dato de 2026-10-16
+  SÍ  zunder-tudanca                 5 m · 400 → 250 kW (≠) · 8 → 11 tomas (≠) · dato de 2023-10-13
+  SÍ  aranda-rafael-alberti         34 m · 160 → 160 kW · 4 → 4 tomas · dato de 2026-10-16
+  NO  aranda-donde-aurelio       Acciona, 180 kW, 2 tomas · lo más cercano: Iberdrola a 837 m · Acciona más cercano a 64,3 km
+  SÍ  milagros-el-lagar              3 m · 360 → 360 kW · 8 → 9 tomas (≠) · dato de 2026-06-12
+  SÍ  ionity-milagros              121 m · 350 → 350 kW · 2 → 2 tomas · dato de 2023-08-28
+  NO  pardilla-moeve             Moeve, 150 kW, 1 toma · lo más cercano: Wenea a 81 m · Moeve más cercano a 78,4 km
+  SÍ  aranda-vendimia-endesa        83 m · 50 → 50 kW · 4 → 2 tomas (≠) · dato de 2025-04-23
+  NO  zunder-boceguillas         Zunder, 150 kW, 4 tomas · lo más cercano: Endesa a 331 m · Zunder más cercano a 33,0 km
+  SÍ  boceguillas-hostal-rya       138 m · 50 → 50 kW · 2 → 1 toma (≠) · dato de 2025-04-23
+  SÍ  alcobendas-bp-juncal          29 m · 400 → 150 kW (≠) · 11 → 6 tomas (≠) · dato de 2025-03-12
+  SÍ  ssreyes-plaza-norte-2         31 m · 150 → 150 kW · 32 → 26 tomas (≠) · dato de 2026-01-13
+  NO  madrid-bm-vallecas-zunder  Zunder, 200 kW, 4 tomas · lo más cercano: Carrefour a 662 m · Zunder más cercano a 14,1 km
+  SÍ  madrid-vallecas-moeve         26 m · 150 → 150 kW · 4 → 2 tomas (≠) · dato de 2025-02-04
+  SÍ  tesla-barakaldo               57 m · 250 → 250 kW · 16 → 16 tomas · dato de 2024-10-22
+  SÍ  tesla-rivabellosa             75 m · 250 → 250 kW · 12 → 12 tomas · dato de 2024-10-22
+  NO  tesla-villagonzalo         Tesla, 250 kW, 20 tomas · lo más cercano: Iberdrola a 1,6 km · Tesla más cercano a 2,5 km
+  SÍ  tesla-aranda                  58 m · 250 → 150 kW (≠) · 12 → 8 tomas (≠) · dato de 2024-10-22
+  SÍ  tesla-alcobendas             285 m · 250 → 250 kW · 20 → 20 tomas · dato de 2024-10-22
+  SÍ  zunder-prado-sport            72 m · 120 → 120 kW · 2 → 2 tomas · dato de 2023-10-13
+  NO  zunder-vallecas-m40        Zunder, 400 kW, 28 tomas · lo más cercano: Repsol a 276 m · Zunder más cercano a 12,1 km
+  En el censo: 18 de 29 · distinta potencia: 4 · distintas tomas: 10.
+  Posibles duplicados (mismo operador a 150-300 m de un sitio revisado, no excluidos): 1
+    Alcobendas, Avenida De Europa, 13 (Tesla) a 285 m de tesla-alcobendas
+
+ALTAS CERCA DE NUESTRAS RUTAS (≤ 3 km de la línea por los sitios revisados, de norte a sur): 180
+  Por operador: Repsol 39 · Iberdrola | bp pulse 32 · Iberdrola 26 · Zunder 16 · Endesa 12 · TotalEnergies 10 · Powerdot 5 · IONITY 4 · Galp 4 · GiC 4 · Wenea 4 · Carrefour 3 · Atlante 2 · Acciona 2 · Allego 2 · Tesla 2 · Eranovum 2 · Remo 2 · COSTCO WHOLESALE SPAIN SLU 1 · COMPAÑIA GENERAL NAFTE, S.L. 1 · BEROIL,S.L 1 · Emovili FAST 1 · PORSAMADRID, S.L. 1 · Prio Recharge 1 · Moeve 1 · GRUP SUPECO MAXOR SL 1 · EDP 1
+  Navalafuente, Repsol ES, CRED Venturada (Repsol) · 400 kW · 4 tomas · a 0,6 km de la ruta · dato de 2026-02-25
+  Briviesca, IONITY Briviesca Sur (IONITY) · 350 kW · 2 tomas · a 1,2 km de la ruta · dato de 2023-08-28
+  Briviesca, IONITY Briviesca Norte (IONITY) · 350 kW · 2 tomas · a 1,4 km de la ruta · dato de 2023-08-28
+  Madrid, IONITY Campo de las Naciones (IONITY) · 350 kW · 6 tomas · a 1,9 km de la ruta · dato de 2024-05-09
+  Madrid, Centro Porsche Madrid Punto de carga 6 (PORSAMADRID, S.L.) · 350 kW · 6 tomas · a 2,0 km de la ruta · dato de 2023-09-12
+  Colmenar Viejo, IONITY Jarama (IONITY) · 350 kW · 6 tomas · a 2,6 km de la ruta · dato de 2023-08-28
+  Miranda de Ebro, Estación bp Vía Norte (Iberdrola | bp pulse) · 300 kW · 6 tomas · a 0,5 km de la ruta · dato de 2026-04-22
+  Alcobendas, Avenida De Europa, 13 (Tesla) · 250 kW · 20 tomas · a 0,2 km de la ruta · dato de 2024-10-22
+  Fresno de Rodilla, Repsol ES, CRED Quintanapalla MD (Repsol) · 180 kW · 2 tomas · a 0,1 km de la ruta · dato de 2026-02-25
+  Sestao, COSTCO BILBAO GASOLINERA (COSTCO WHOLESALE SPAIN SLU) · 180 kW · 1 toma · a 0,5 km de la ruta · dato de 2025-07-31
+  Burgos - Calle Calleja y Zurita (Zunder) · 180 kW · 2 tomas · a 0,8 km de la ruta · dato de 2023-10-13
+  Burgos - Calle de la Igualdad (Zunder) · 180 kW · 2 tomas · a 0,9 km de la ruta · dato de 2023-10-13
+  … y 168 más (arriba, las 12 más potentes).

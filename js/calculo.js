@@ -8,6 +8,7 @@
 // (destino → origen), no la ida al revés, y su meteo se pide con su propia hora.
 import { URL as SERVICIOS, PAGOS, PAGO_DEFECTO } from "./contrato.js";
 import { planificar, cambiarParada, alternativas } from "./carga.js";
+import { indexarOperadores, cargadoresDeCenso } from "./censo.js";
 import { masa, MODOS } from "./motor.js";
 import { evaluarViaje } from "./veredicto.js";
 import { obtenerTrayecto as obtenerTrayectoReal, MAX_POR } from "./ruta.js";
@@ -211,17 +212,32 @@ export async function calcularViaje(entradaCruda, deps = {}) {
 
 /**
  * Carga los datos de las paradas: `leerJson(ruta)` devuelve el JSON de un fichero de datos/ (la página lo hace con `fetch`;
- * la línea de órdenes, con `fs`). → { cargadores, curva }. Error para el usuario (servicio "datos") si falta o no sirve.
+ * la línea de órdenes, con `fs`). → { cargadores, curva, censo, sinCenso? }. Error para el usuario (servicio "datos") si falta o no sirve
+ * la lista revisada o la curva. El censo oficial (datos/censo.json con datos/operadores.json) es opcional: si falta o falla, `censo` queda
+ * vacío, `sinCenso` es true y el plan sigue con la lista revisada sola.
  */
 export async function cargarDatosCarga(leerJson) {
+  let datos;
   try {
     const [cargadores, curva] = await Promise.all([leerJson("datos/cargadores.json"), leerJson("datos/curva_carga.json")]);
     if (!Array.isArray(cargadores) || !Array.isArray(curva?.puntos)) throw new Error("formato");
-    return { cargadores, curva };
+    datos = { cargadores, curva, censo: [] };
   } catch (err) {
     throw new ErrorCalculo("No se han podido cargar los datos de los cargadores (datos/cargadores.json y datos/curva_carga.json). Recarga la página.", "datos", err);
   }
+  try {
+    const [censo, operadores] = await Promise.all([leerJson("datos/censo.json"), leerJson("datos/operadores.json")]);
+    datos.censo = cargadoresDeCenso(censo, indexarOperadores(operadores));
+    if (!datos.censo.length) throw new Error("vacío");
+  } catch {
+    datos.censo = [];
+    datos.sinCenso = true;
+  }
+  return datos;
 }
+
+/** Candidatos de un plan: la lista revisada y, si hay, el censo oficial (sin revisar). */
+const cargadoresDelPlan = (datos) => (datos.censo?.length ? [...datos.cargadores, ...datos.censo] : datos.cargadores);
 
 const comprobarPago = (pago) => {
   if (!PAGOS.includes(pago)) throw new ErrorCalculo(`Cómo pagas: «${pago}» no es ninguna de las formas de pago (${PAGOS.join(", ")}).`);
@@ -232,7 +248,7 @@ const comprobarPago = (pago) => {
 function argumentosPlan(viaje, estado, id, datos) {
   const t = viaje.trayectos.find((x) => x.id === id);
   const soc0 = id === "ida" ? t.evaluacion.adverso.socNodo[0] : estado.ida.llegadaPct;
-  const args = { tramos: t.tramos, adverso: t.evaluacion.adverso, soc0, cargadores: datos.cargadores, curva: datos.curva, pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
+  const args = { tramos: t.tramos, adverso: t.evaluacion.adverso, soc0, cargadores: cargadoresDelPlan(datos), curva: datos.curva, pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
   // La vuelta, si no tiene plan con las reglas normales, empieza con una carga en el destino de la ida (= su origen)
   if (id === "vuelta") {
     const d = viaje.trayectos.find((x) => x.id === "ida")?.a;
@@ -253,7 +269,7 @@ function planVuelta(viaje, estado, datos, previa) {
 /**
  * Plan de carga de un viaje ya calculado, sin volver a pedir nada a los servicios: cada trayecto se planifica con el escenario
  * adverso («con más frío y viento»). La vuelta sale con el % con el que acaba el plan de la ida; si la ida no tiene plan, la vuelta
- * queda con sinPlan "ida". `datos` = { cargadores, curva, P }. `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
+ * queda con sinPlan "ida". `datos` = { cargadores, curva, P, censo?, sinCenso? } (lo de `cargarDatosCarga` más P). `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
  * → { pago, ida: plan, vuelta: plan | null } (forma del plan en carga.js).
  */
 export function planificarViaje(viaje, datos, { pago = PAGO_DEFECTO, previo } = {}) {
@@ -261,6 +277,7 @@ export function planificarViaje(viaje, datos, { pago = PAGO_DEFECTO, previo } = 
   const estado = { pago, ida: null, vuelta: null };
   estado.ida = planificar({ ...argumentosPlan(viaje, { pago, ida: null }, "ida", datos), preferir: ids(previo?.ida) });
   estado.vuelta = planVuelta(viaje, estado, datos, previo?.vuelta);
+  if (datos.sinCenso) estado.sinCenso = true; // el censo no se ha podido cargar: el plan es solo con la lista revisada
   return estado;
 }
 

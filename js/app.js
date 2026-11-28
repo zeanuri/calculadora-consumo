@@ -13,7 +13,7 @@ import { guardadoDeFormulario, leerGuardado, puntosPorDelFormulario, indiceHueco
 import { graficoSvg } from "./grafico.js";
 import {
   textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, leerNumero, numero, NOMBRE_TRAYECTO,
-  tituloTrayecto, textosPlan, textoAlternativa, PAGOS_TEXTO, NOTA_PLAN,
+  tituloTrayecto, textosPlan, textoAlternativa, PAGOS_TEXTO, NOTA_PLAN, NOTA_CENSO, NOTA_DIRECTO, AVISO_SIN_CENSO, usaCenso, correoCargador, TEXTO_INFORMAR,
 } from "./vista.js";
 
 const CLAVE_FORMULARIO = `${PREFIJO}formulario:v1`;
@@ -472,12 +472,18 @@ async function iniciar() {
     PAGOS.map((p) => h("option", { value: p }, PAGOS_TEXTO[p])));
   selectPago.value = PAGO_DEFECTO;
   const contenidoPlan = h("div", { class: "plan-contenido" });
+  // Bajo «Calculado con más frío y viento.»: solo cuando el plan usa estaciones del censo oficial (sin revisar)
+  const notaCenso = h("p", { class: "ayuda nota-censo", hidden: true }, NOTA_CENSO);
+  const notaDirecto = h("p", { class: "ayuda nota-censo", hidden: true }, NOTA_DIRECTO);
+  // «Contar cómo funciona este cargador»: abre el correo con los datos del cargador (y nada del viaje)
+  const enlaceInforme = (cargador, precio, aprox) => h("a", { class: "informar", href: correoCargador({ cargador, precio, pago: estadoPlan?.pago ?? selectPago.value, aprox }), rel: "noopener" }, TEXTO_INFORMAR);
   const panelPlan = h("div", { id: "panel-plan", class: "plan-panel", hidden: true },
     h("div", { class: "campo campo-pago" },
       h("label", { for: "pago" }, "Cómo pagas"), selectPago,
       h("p", { class: "ayuda", id: "ayuda-pago" }, "Con cada forma solo valen los cargadores con precio para ella.")),
     contenidoPlan,
-    h("p", { class: "ayuda nota-plan" }, NOTA_PLAN));
+    h("p", { class: "ayuda nota-plan" }, NOTA_PLAN),
+    notaCenso, notaDirecto);
   const botonPlan = h("button", { type: "button", class: "boton-oscuro", "aria-expanded": "false", "aria-controls": "panel-plan", onclick: () => alternarPlan() }, "Planificar la carga");
   const zonaPlan = h("section", { class: "plan", "aria-label": "Planificar la carga" }, botonPlan, panelPlan);
   let estadoPlan = null;      // { pago, ida, vuelta } de planificarViaje
@@ -490,6 +496,8 @@ async function iniciar() {
     botonPlan.textContent = "Planificar la carga";
     botonPlan.setAttribute("aria-expanded", "false");
     contenidoPlan.replaceChildren();
+    notaCenso.hidden = true;
+    notaDirecto.hidden = true;
   }
 
   const leerJson = async (ruta) => {
@@ -544,13 +552,15 @@ async function iniciar() {
     const alts = alternativasViaje(viajeActual, estadoPlan, t.id, i, await datosDelPlan());
     caja.replaceChildren(...(alts.length
       ? [h("p", { class: "ayuda" }, "Otro cargador para esta parada:"),
-        h("ul", { class: "alternativas" }, alts.map((a) => h("li", {}, h("button", { type: "button", class: "alternativa", onclick: () => cambiarDe(t, i, a.id) }, textoAlternativa(a)))))]
-      : [h("p", { class: "ayuda" }, "No hay otro cargador de la lista que sirva para esta parada.")]));
+        h("ul", { class: "alternativas" }, alts.map((a) => h("li", {}, h("button", { type: "button", class: "alternativa", onclick: () => cambiarDe(t, i, a.id) }, textoAlternativa(a)), enlaceInforme(a.cargador, a.precio, a.precioAprox))))]
+      : [h("p", { class: "ayuda" }, "No hay otro cargador rápido que sirva para esta parada.")]));
   }
 
   function pintarPlan() {
     if (!estadoPlan || !viajeActual) return;
-    contenidoPlan.replaceChildren(...viajeActual.trayectos.map((t) => {
+    notaCenso.hidden = !viajeActual.trayectos.some((t) => usaCenso(estadoPlan[t.id]));
+    notaDirecto.hidden = estadoPlan.pago !== "directo";
+    contenidoPlan.replaceChildren(...(estadoPlan.sinCenso ? [h("p", { class: "ayuda plan-aviso" }, AVISO_SIN_CENSO)] : []), ...viajeActual.trayectos.map((t) => {
       const x = textosPlan(estadoPlan[t.id], { pago: estadoPlan.pago, id: t.id, kmTotal: t.km });
       return h("section", { class: "plan-trayecto", "aria-label": tituloTrayecto(t) },
         h("h4", {}, tituloTrayecto(t)),
@@ -565,6 +575,7 @@ async function iniciar() {
           return h("li", { class: "parada" },
             h("div", { class: "parada-fila" },
               h("p", { class: "parada-texto" }, p.prefijo, h("strong", {}, p.nombre), ` (${p.operador}) · ${p.detalle}`), boton),
+            enlaceInforme(estadoPlan[t.id].paradas[i].cargador, estadoPlan[t.id].paradas[i].precio, estadoPlan[t.id].paradas[i].precioAprox),
             caja);
         })) : null,
         x.totales ? h("p", { class: "plan-totales" }, x.totales) : null);

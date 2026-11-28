@@ -241,6 +241,8 @@ select:focus-visible { border-color: var(--azul); }
 }
 .alternativa:hover { background: var(--azul-claro); border-color: var(--azul); }
 .nota-plan { margin-top: 0; }
+.nota-censo { margin-top: 0; }
+.informar { display: inline-block; margin: 4px 0 0; font-size: 13px; color: var(--azul); }
 
 /* ---------------------------------------------------------------- pie */
 .pie { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--texto-3); border-top: 1px solid var(--borde); padding-top: 16px; }

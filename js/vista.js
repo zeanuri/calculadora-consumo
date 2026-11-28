@@ -324,6 +324,7 @@ export function descripcionGrafico(trayectos, { minimo = 0 } = {}) {
 
 /** Forma de pago → rótulo (el selector «Cómo pagas»). Las claves son las de `precios` en datos/cargadores.json. */
 export const PAGOS_TEXTO = {
+  directo: "Pago directo en el cargador",
   toyota_go: "Tarjeta Toyota Go",
   toyota_active: "Tarjeta Toyota Active",
   toyota_activeplus: "Tarjeta Toyota Active+",
@@ -333,16 +334,31 @@ export const PAGOS_TEXTO = {
 export const nombrePago = (pago) => PAGOS_TEXTO[pago] ?? String(pago);
 
 export const NOTA_PLAN = "Calculado con más frío y viento.";
-export const MENSAJE_SIN_PLAN = "Con los cargadores de la lista no se puede hacer este trayecto.";
-export const MENSAJE_SIN_CARGADORES = "No hay cargadores de la lista en esta ruta (de momento, solo Bilbao-Madrid).";
+export const MENSAJE_SIN_PLAN = "Con los cargadores rápidos conocidos no se puede hacer este trayecto.";
+export const MENSAJE_SIN_CARGADORES = "No hay cargadores rápidos en esta ruta.";
+/** Bajo «Calculado con más frío y viento.», cuando el plan usa estaciones del censo oficial (sin revisar). */
+export const NOTA_CENSO = "Cargadores sin revisar: datos oficiales (DGT/MITECO) y precio aproximado; compruébalo en la app del operador.";
+/** Cuando no se ha podido cargar el censo: el plan solo usa la lista revisada. */
+export const AVISO_SIN_CENSO = "No se ha podido cargar el censo oficial de cargadores: el plan usa solo la lista revisada (de momento, Bilbao-Madrid).";
+export const SIN_REVISAR = "sin revisar";
+/** Con «Pago directo»: los precios son siempre aproximados (≈). */
+export const NOTA_DIRECTO = "Pago directo: precio aproximado (el de la tarjeta Toyota Go de cada operador; en Zunder y Tesla, el de su app); compruébalo en el cargador.";
 export const PREFIJO_DESTINO = "Carga en el destino, antes de volver: ";
-export const MENSAJE_SIN_CARGADORES_DESTINO = `No hay cargadores de la lista a menos de ${RADIO_CARGA_DESTINO_KM} km del destino.`;
+export const MENSAJE_SIN_CARGADORES_DESTINO = `No hay cargadores rápidos a menos de ${RADIO_CARGA_DESTINO_KM} km del destino.`;
 export const MENSAJE_SIN_IDA = "La vuelta sale de donde acaba la ida: sin plan para la ida, no se puede planificar la vuelta.";
 
 /** «0,57 €/kWh». */
 export const eurosKwh = (x) => `${numero(x, 2)}${NB}€/kWh`;
 /** «28,50 €». */
 export const euros = (x) => `${numero(x, 2)}${NB}€`;
+/** Cifra aproximada: «≈ 28,50 €» (el precio de una estación del censo es la media de su operador, no el suyo). */
+const aprox = (texto) => `≈${NB}${texto}`;
+/** ¿Es una estación del censo oficial, sin revisar? */
+export const sinRevisar = (cargador) => cargador?.sinRevisar === true;
+/** ¿Alguna parada del plan es del censo? (entonces la nota del censo) */
+export const usaCenso = (plan) => (plan?.paradas ?? []).some((p) => sinRevisar(p?.cargador));
+/** ¿El precio de la parada es aproximado? Con pago directo siempre (`precioAprox` del plan); si no, solo el de una estación del censo. */
+const precioAproximado = (p) => p?.precioAprox ?? sinRevisar(p?.cargador);
 
 const operador = (c) => String(c?.operador ?? "").replaceAll(" | ", " / ");
 /** «360 kW · 14 cargadores» (potencia del cargador y número de tomas de continua; lo que se sepa). */
@@ -364,10 +380,12 @@ export function textoParada(p, kmTotal) {
   const hasta = p.sobre80
     ? `cargas hasta el ${pctArriba(p.salePct)}, más lenta por encima del 80${NB}%`
     : `cargas hasta ${pctArriba(p.salePct)}`;
-  const comun = [`llegas con ${pctAbajo(p.llegaPct)}`, hasta, `${numero(p.kwhBateria)}${NB}kWh`, duracion(p.minutosCarga / 60), euros(p.euros)];
+  const dudoso = sinRevisar(p.cargador);
+  const comun = [`llegas con ${pctAbajo(p.llegaPct)}`, hasta, `${numero(p.kwhBateria)}${NB}kWh`, duracion(p.minutosCarga / 60), precioAproximado(p) ? aprox(euros(p.euros)) : euros(p.euros)];
   // La carga en el destino (primera parada de la vuelta) no tiene «km»: va antes de salir; el desvío, delante
   const equipo = equipoCargador(p.cargador);
   const partes = (p.enDestino ? [equipo, desvio(p.desvioKm), ...comun] : [equipo, `km ${numero(p.km)} de ${numero(kmTotal)}`, ...comun, desvio(p.desvioKm)]).filter(Boolean);
+  if (dudoso) partes.push(SIN_REVISAR);
   const nombre = p.cargador.nombre;
   const op = operador(p.cargador);
   const detalle = partes.join(" · ");
@@ -375,24 +393,87 @@ export function textoParada(p, kmTotal) {
   return { prefijo, nombre, operador: op, detalle, texto: `${prefijo}${nombre} (${op}) · ${detalle}` };
 }
 
-/** «2 paradas · viaje 4 h 35 min (cargando 38 min) · 52,40 €». */
+/** «2 paradas · viaje 4 h 35 min (cargando 38 min) · 52,40 €» (con «≈» delante del coste si alguna parada es del censo). */
 export function textoTotales(plan) {
   const n = plan.paradas.length;
-  return `${n} ${n === 1 ? "parada" : "paradas"} · viaje ${duracion(plan.minutosTotal / 60)} (cargando ${duracion(plan.minutosCargar / 60)}) · ${euros(plan.euros)}`;
+  const coste = (plan.paradas ?? []).some(precioAproximado) ? aprox(euros(plan.euros)) : euros(plan.euros);
+  return `${n} ${n === 1 ? "parada" : "paradas"} · viaje ${duracion(plan.minutosTotal / 60)} (cargando ${duracion(plan.minutosCargar / 60)}) · ${coste}`;
 }
 
-/** Línea de una alternativa a una parada: «Burgos, Arlanzón (Iberdrola / bp pulse) · km 150 · desvío 2 km · 0,61 €/kWh». */
+/** Línea de una alternativa a una parada: «Burgos, Arlanzón (Iberdrola / bp pulse) · km 150 · desvío 2 km · 0,61 €/kWh» (una del censo: «… · ≈ 0,65 €/kWh · sin revisar»). */
 export function textoAlternativa(a) {
   const d = desvio(a.desvioKm) || "sin desvío";
-  const partes = [equipoCargador(a.cargador), a.enDestino ? "en el destino" : `km ${numero(a.km)}`, d, eurosKwh(a.precio)].filter(Boolean);
+  const dudoso = sinRevisar(a.cargador);
+  const partes = [equipoCargador(a.cargador), a.enDestino ? "en el destino" : `km ${numero(a.km)}`, d, precioAproximado(a) ? aprox(eurosKwh(a.precio)) : eurosKwh(a.precio)].filter(Boolean);
+  if (dudoso) partes.push(SIN_REVISAR);
   return `${a.cargador.nombre} (${operador(a.cargador)}) · ${partes.join(" · ")}`;
+}
+
+// ------------------------------------------------------------------------------------------------ avisos de los usuarios (mailto, sin servidor)
+
+/** A dónde llegan los avisos de los usuarios (decisión del usuario, 28-nov): su correo, con `mailto:`; sin servidor. */
+export const CORREO_DESARROLLO = "developer@zeanuri.com";
+export const TEXTO_INFORMAR = "Contar cómo funciona este cargador";
+export const TEXTO_PROPONER = "Proponer un cargador que falta";
+export const FRASE_PRIVACIDAD_AVISOS = "Lo que cuentas se envía por tu correo; solo lleva los datos del cargador y lo que escribas.";
+
+const mailto = (asunto, cuerpo) => `mailto:${CORREO_DESARROLLO}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+const sinNb = (s) => String(s).replaceAll(NB, " ");
+
+/**
+ * `mailto:` «Contar cómo funciona este cargador» de un cargador de una parada o una alternativa. SOLO lleva los datos del cargador (nombre, operador, id, posición,
+ * origen del dato, potencia, cargadores, precio mostrado con su forma de pago y la fecha): nunca el origen, el destino, los favoritos ni nada del viaje.
+ *   cargador  el cargador (id, nombre, operador, lat, lon, potenciaKw, tomasCc, sinRevisar) · precio  €/kWh que muestra la página
+ *   pago      clave de la forma de pago · aprox  si el precio se muestra con «≈» · fecha  «AAAA-MM-DD» (por defecto, hoy)
+ */
+export function correoCargador({ cargador: c, precio, pago, aprox = false, fecha = new Date().toISOString().slice(0, 10) }) {
+  const nombre = String(c?.nombre ?? "");
+  const cinco = (x) => (Number.isFinite(x) ? x.toFixed(5) : "?");
+  const lineas = [
+    `Cargador: ${nombre}`,
+    `Operador: ${String(c?.operador ?? "")}`,
+    `Id: ${String(c?.id ?? "")}`,
+    `Posición: ${cinco(c?.lat)}, ${cinco(c?.lon)}`,
+    `Dato de: ${sinRevisar(c) ? "censo oficial (sin revisar)" : "lista revisada"}`,
+    `Potencia que muestra la app: ${typeof c?.potenciaKw === "number" ? `${numero(c.potenciaKw)} kW` : "sin dato"}`,
+    `Cargadores que muestra la app: ${typeof c?.tomasCc === "number" ? numero(c.tomasCc) : "sin dato"}`,
+    `Precio que muestra la app: ${typeof precio === "number" ? `${aprox ? "≈ " : ""}${numero(precio, 2)} €/kWh` : "sin precio"} (${nombrePago(pago)})`,
+    `Fecha: ${fecha}`,
+    "",
+    "Cuéntanos cómo funcionó de verdad (rellena lo que sepas):",
+    "Fecha de tu carga:",
+    "¿Funcionó? (sí / no / a medias):",
+    "Cargadores funcionando / averiados:",
+    "Potencia máxima que recibió tu coche (kW) y modelo de coche:",
+    "De qué % a qué % cargaste y cuántos minutos:",
+    "Precio pagado (€/kWh o total) y cómo pagaste:",
+    "¿Esperaste turno? ¿Cuánto?:",
+    "Otros (horario, acceso, servicios, cable corto…):",
+    "",
+  ];
+  return mailto(`Calculadora de Consumo: experiencia en ${nombre}`, sinNb(lineas.join("\n")));
+}
+
+/** `mailto:` «Proponer un cargador que falta»: un cuerpo guía; no lleva ningún dato del viaje. */
+export function correoPropuesta() {
+  return mailto("Calculadora de Consumo: proponer un cargador", [
+    "Cargador que falta en la Calculadora de Consumo",
+    "",
+    "Nombre del sitio:",
+    "Dirección o enlace de mapa:",
+    "Operador:",
+    "Potencia (kW):",
+    "Número de cargadores:",
+    "Precio (si lo sabes):",
+    "",
+  ].join("\n"));
 }
 
 /** Por qué un trayecto no tiene plan (`plan.sinPlan`), en una frase. `pago` = forma de pago elegida. */
 export function mensajeSinPlan(plan, { pago, id = "ida" } = {}) {
   switch (plan.sinPlan) {
     case "sin_cargadores": return MENSAJE_SIN_CARGADORES;
-    case "pago": return `Con «${nombrePago(pago)}» no hay ningún cargador de la lista en esta ruta.`;
+    case "pago": return `Con «${nombrePago(pago)}» no hay ningún cargador rápido en esta ruta.`;
     case "ida": return MENSAJE_SIN_IDA;
     default:
       // La vuelta empieza con una carga en el destino si puede; si no hay ningún cargador cerca del destino, se dice

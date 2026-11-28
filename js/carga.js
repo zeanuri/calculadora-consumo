@@ -6,13 +6,14 @@
 // `e` (`socNodos` da lo mismo que `simular` sin paradas). En cada parada se carga «lo justo»: lo mínimo para llegar a la
 // siguiente parada (o al destino) cumpliendo las reglas, sin pasar del tope (80 %; solo si nada cabe, 100 %).
 import {
-  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA, MAX_PARADAS, POTENCIA_MIN_KW,
+  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA, MAX_PARADAS, POTENCIA_MIN_KW, MARGEN_EMPATE_MIN,
 } from "./contrato.js";
 
 /** Cargador utilizable: potencia conocida de al menos POTENCIA_MIN_KW (50 kW). */
 export const potenciaValida = (c) => typeof c?.potenciaKw === "number" && c.potenciaKw >= POTENCIA_MIN_KW;
 
 const EPS = 1e-9;
+const CAPAS_EXTRA = 3; // capas (paradas) más allá de la primera con solución que se siguen mirando: cada parada de más cuesta MIN_POR_PARADA = 10 min, así que 3 más (30 min) ya no compensan
 const PASO_CARGA = 0.25; // % de batería por paso al integrar el tiempo de carga
 
 // ------------------------------------------------------------------------------------------------ geometría y candidatos
@@ -32,7 +33,13 @@ export function distanciaKm(lat1, lon1, lat2, lon2) {
  */
 export function cercanos(tramos, cargadores) {
   const out = [];
+  // Caja de la ruta con el radio de margen: descarta de un vistazo las estaciones lejanas (el censo trae miles)
+  let latMin = Infinity; let latMax = -Infinity; let lonMin = Infinity; let lonMax = -Infinity;
+  for (const t of tramos) { if (t.lat < latMin) latMin = t.lat; if (t.lat > latMax) latMax = t.lat; if (t.lon < lonMin) lonMin = t.lon; if (t.lon > lonMax) lonMax = t.lon; }
+  const dLat = RADIO_CARGADOR_KM / 111;
+  const dLon = dLat / Math.max(0.2, Math.cos((Math.max(Math.abs(latMin), Math.abs(latMax)) * Math.PI) / 180));
   for (const c of (cargadores ?? []).filter(potenciaValida)) {
+    if (c.lat < latMin - dLat || c.lat > latMax + dLat || c.lon < lonMin - dLon || c.lon > lonMax + dLon) continue;
     let idx = -1;
     let mejor = Infinity;
     for (let i = 0; i < tramos.length; i++) {
@@ -43,13 +50,28 @@ export function cercanos(tramos, cargadores) {
       out.push({ cargador: c, id: c.id, idx, km: tramos[idx].km0, distanciaKm: mejor, desvioKm: 2 * FACTOR_DESVIO * mejor });
     }
   }
-  return out.sort((a, b) => a.idx - b.idx || a.id.localeCompare(b.id));
+  // A igual posición, primero los de la lista revisada: a igualdad de tiempo y coste el planificador se queda con el primero que ve
+  return out.sort((a, b) => a.idx - b.idx || revisado(a.cargador) - revisado(b.cargador) || a.id.localeCompare(b.id));
 }
 
-/** Precio (€/kWh con IVA) de un cargador con una forma de pago, o null si esa forma no vale ahí o no se conoce. */
+/** 0 = de la lista revisada, 1 = del censo oficial (sin revisar): desempata el orden de los candidatos. */
+const revisado = (c) => (c?.sinRevisar ? 1 : 0);
+
+const numeroPositivo = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null);
+
+/**
+ * Precio (€/kWh con IVA) de un cargador con una forma de pago, o null si esa forma no vale ahí o no se conoce.
+ * «directo» (pago directo en el cargador, sin tarjeta Toyota; siempre es aproximado): el precio directo publicado (`precios.directo`, solo si hay un dato
+ * real); si no, el de la app de Tesla en un Tesla (cobra sin suscripción por su app), el de la app de Zunder en un Zunder y, en los demás, el de la tarjeta
+ * Toyota Go de ese operador.
+ */
 export function precioDe(cargador, pago) {
-  const p = cargador?.precios?.[pago];
-  return typeof p === "number" && Number.isFinite(p) && p > 0 ? p : null;
+  const p = cargador?.precios;
+  if (pago !== "directo") return numeroPositivo(p?.[pago]);
+  return numeroPositivo(p?.directo)
+    ?? (cargador?.operador === "Tesla" ? numeroPositivo(p?.tesla_app) : null)
+    ?? (cargador?.operador === "Zunder" ? numeroPositivo(p?.zunder_app) : null)
+    ?? numeroPositivo(p?.toyota_go);
 }
 
 /** Candidatos de un trayecto (`{ tramos }`) para una forma de pago: los cercanos con precio para ella. Añade `precio`. */
@@ -134,7 +156,7 @@ function preparar({ tramos, adverso, soc0, cargadores, curva, pago, minimo = 0, 
     ? (cargadores ?? [])
       .map((c) => ({ c, d: distanciaKm(c.lat, c.lon, cargaDestino.lat, cargaDestino.lon), precio: precioDe(c, pago) }))
       .filter((x) => x.d <= RADIO_CARGA_DESTINO_KM && x.precio !== null && potenciaValida(x.c))
-      .sort((x, y) => x.d - y.d || x.c.id.localeCompare(y.c.id))
+      .sort((x, y) => x.d - y.d || revisado(x.c) - revisado(y.c) || x.c.id.localeCompare(y.c.id))
       .map(({ c, d, precio }) => ({ cargador: c, id: `destino:${c.id}`, idx: 0, km: 0, distanciaKm: d, desvioKm: 2 * FACTOR_DESVIO * d, precio, enDestino: true }))
     : [];
   const cands = [...deDestino, ...deRuta];
@@ -216,11 +238,18 @@ function preparar({ tramos, adverso, soc0, cargadores, curva, pago, minimo = 0, 
     return r && (a === 0 || r.out <= tope + EPS) ? r : null;
   }
 
-  const cargas = new Map();
+  // Minutos de carga por (parada, desde, hasta). Claves numéricas anidadas: con centenares de candidatos la búsqueda pide millones de combinaciones
+  const cargas = [];
   const minutosDe = (b, desde, hasta) => {
-    const k = `${b}|${desde.toFixed(9)}|${hasta.toFixed(9)}`;
-    if (!cargas.has(k)) cargas.set(k, minutosCarga({ curva, bateria: bat, potenciaKw: cands[b - 1].cargador.potenciaKw ?? null, desde, hasta }));
-    return cargas.get(k);
+    const porB = (cargas[b] ??= new Map());
+    let porDesde = porB.get(desde);
+    if (porDesde === undefined) porB.set(desde, (porDesde = new Map()));
+    let v = porDesde.get(hasta);
+    if (v === undefined) {
+      v = minutosCarga({ curva, bateria: bat, potenciaKw: cands[b - 1].cargador.potenciaKw ?? null, desde, hasta });
+      porDesde.set(hasta, v);
+    }
+    return v;
   };
   const desvioMin = (b) => (cands[b - 1].desvioKm / V_DESVIO_KMH) * 60;
   /** Minutos que cuesta la parada b llegando con `arr` % y saliendo con `out` %: cargar + desvío + gestión. */
@@ -271,6 +300,7 @@ function evaluar(ctx, seq, tope) {
     euros += e;
     paradas.push({
       cargador: c.cargador, id: c.id, enDestino: c.enDestino === true, km: c.km, desvioKm: c.desvioKm, distanciaKm: c.distanciaKm, precio: c.precio,
+      precioAprox: ctx.pago === "directo" || c.cargador.sinRevisar === true,
       llegaPct: entra.arr, salePct: sale.out, sobre80: sale.out > TOPE_CARGA + EPS,
       kwhBateria, kwhFacturados, minutosCarga: minCarga, minutosDesvio: minDesvio, euros: e,
     });
@@ -283,43 +313,91 @@ function evaluar(ctx, seq, tope) {
   };
 }
 
-/** Búsqueda: menos paradas y, a igualdad, menos minutos (desvío + cargar + 5 min por parada) y, a igualdad de minutos, menos euros. Devuelve la secuencia o null. */
+/**
+ * Búsqueda del plan (criterio del usuario, 28-nov): gana el de MENOR TIEMPO TOTAL (conducir + desvíos + cargar + MIN_POR_PARADA por parada).
+ * Si varios quedan a ≤ MARGEN_EMPATE_MIN minutos del mejor, gana el que tiene menos paradas del censo (más de la lista revisada); si siguen
+ * iguales, menos paradas; después, el más barato. Devuelve el plan (ya evaluado) o null.
+ *
+ * Programación dinámica por capas: la capa k tiene el mejor tiempo con k paradas, para cada estado (parada anterior, parada siguiente) y
+ * para cada número c de paradas del censo (así el desempate de la lista revisada se aplica de verdad, no solo a igualdad exacta). Una etiqueta
+ * (c, t) se tira si otra del mismo estado tiene menos o las mismas paradas del censo y no más tiempo. Cada capa aporta, por cada c, su mejor plan
+ * completo; entre todos se elige con el criterio de arriba. «Lo justo» en cada parada no cambia: el tiempo solo decide QUÉ paradas.
+ */
 function buscar(ctx, tope) {
   const { m, W, DEST } = ctx;
-  let capa = new Float64Array(W * W).fill(Infinity);
-  for (let b = 1; b <= DEST; b++) if (ctx.arista(0, b, tope)) capa[b] = 0; // (salida → b), 0 paradas
-  const padres = [];
+  const delCenso = (b) => (ctx.cands[b - 1].cargador.sinRevisar ? 1 : 0);
+  // Para cada parada b, los nodos c a los que se llega desde b (la mayoría no: con el censo hay centenares de candidatos). Mismo orden que el
+  // bucle completo, así que gana lo mismo en los empates.
+  const salidas = [];
+  for (let b = 1; b <= m; b++) {
+    const lista = [];
+    for (let c = b + 1; c <= DEST; c++) { const r = ctx.arista(b, c, tope); if (r) lista.push([c, r]); }
+    salidas[b] = lista;
+  }
+  // capa[c] = Float64Array(W × W) con el coste de (parada anterior a, siguiente b) con c paradas del censo (la anterior incluida), o undefined
+  let capa = [new Float64Array(W * W).fill(Infinity)];
+  for (let b = 1; b <= DEST; b++) if (ctx.arista(0, b, tope)) capa[0][b] = 0; // (salida → b), 0 paradas
+  const padres = []; // padres[k][c] = Int16Array: la parada anterior de cada estado de la capa k (k ≥ 1)
+  const planes = [];
+  let primera = -1;
   for (let k = 0; k <= MAX_PARADAS; k++) {
-    let mejor = Infinity;
-    let mejorA = -1;
-    for (let a = 0; a <= m; a++) if (capa[a * W + DEST] < mejor - 1e-9) { mejor = capa[a * W + DEST]; mejorA = a; }
-    if (mejorA >= 0) {
+    // planes completos de esta capa: el mejor de cada número de paradas del censo
+    capa.forEach((arr, c) => {
+      if (!arr) return;
+      let mejor = Infinity;
+      let mejorA = -1;
+      for (let a = 0; a <= m; a++) if (arr[a * W + DEST] < mejor - 1e-9) { mejor = arr[a * W + DEST]; mejorA = a; }
+      if (mejorA < 0) return;
       const seq = [];
       let a = mejorA;
       let b = DEST;
-      for (let kk = k; kk >= 1; kk--) { seq.push(a); const previo = padres[kk - 1][a * W + b]; b = a; a = previo; }
-      return seq.reverse();
-    }
-    if (k === MAX_PARADAS) break;
-    const sig = new Float64Array(W * W).fill(Infinity);
-    const pad = new Int16Array(W * W).fill(-1);
-    for (let a = 0; a <= m; a++) {
-      for (let b = 1; b <= m; b++) {
-        const coste = capa[a * W + b];
-        if (coste === Infinity) continue;
-        const entra = ctx.arista(a, b, tope);
-        for (let c = b + 1; c <= DEST; c++) {
-          const sale = ctx.arista(b, c, tope);
-          if (!sale || sale.out <= entra.arr + EPS) continue;
-          const total = coste + ctx.costeParada(b, entra.arr, sale.out);
-          if (total < sig[b * W + c] - 1e-9) { sig[b * W + c] = total; pad[b * W + c] = a; }
+      let cc = c;
+      for (let kk = k; kk >= 1; kk--) { seq.push(a); const previo = padres[kk][cc][a * W + b]; cc -= delCenso(a); b = a; a = previo; }
+      const plan = evaluar(ctx, seq.reverse(), tope);
+      if (plan) planes.push({ plan, censo: c });
+    });
+    if (planes.length && primera < 0) primera = k;
+    // más paradas que las de la primera capa con solución + CAPAS_EXTRA no compensan (cada una cuesta MIN_POR_PARADA minutos)
+    if (k === MAX_PARADAS || (primera >= 0 && k >= primera + CAPAS_EXTRA)) break;
+    const sig = [];
+    const pad = [];
+    capa.forEach((arr, c) => {
+      if (!arr) return;
+      for (let a = 0; a <= m; a++) {
+        for (let b = 1; b <= m; b++) {
+          const coste = arr[a * W + b];
+          if (coste === Infinity) continue;
+          const entra = ctx.arista(a, b, tope);
+          const c2 = c + delCenso(b);
+          for (const [c3, sale] of salidas[b]) {
+            if (sale.out <= entra.arr + EPS) continue;
+            const total = coste + ctx.costeParada(b, entra.arr, sale.out);
+            const s = (sig[c2] ??= new Float64Array(W * W).fill(Infinity));
+            if (total < s[b * W + c3] - 1e-9) { s[b * W + c3] = total; (pad[c2] ??= new Int16Array(W * W).fill(-1))[b * W + c3] = a; }
+          }
         }
       }
+    });
+    // Se tira lo dominado: con más paradas del censo y no menos tiempo que otra etiqueta del mismo estado
+    let hay = false;
+    for (let i = 0; i < W * W; i++) {
+      let mejor = Infinity;
+      for (let c = 0; c < sig.length; c++) {
+        const s = sig[c];
+        if (!s || s[i] === Infinity) continue;
+        if (s[i] >= mejor - 1e-9) s[i] = Infinity; else { mejor = s[i]; hay = true; }
+      }
     }
-    padres.push(pad);
+    padres[k + 1] = pad;
     capa = sig;
+    if (!hay) break;
   }
-  return null;
+  if (!planes.length) return null;
+  const mejorT = Math.min(...planes.map((x) => x.plan.minutosTotal));
+  const dentro = planes.filter((x) => x.plan.minutosTotal <= mejorT + MARGEN_EMPATE_MIN + 1e-9);
+  const nCenso = (p) => p.paradas.filter((x) => x.cargador.sinRevisar).length;
+  dentro.sort((x, y) => nCenso(x.plan) - nCenso(y.plan) || x.plan.paradas.length - y.plan.paradas.length || x.plan.euros - y.plan.euros || x.plan.minutosTotal - y.plan.minutosTotal);
+  return dentro[0].plan;
 }
 
 const posiciones = (ctx, ids) => {
@@ -364,7 +442,7 @@ function planNormal(ctx, args) {
 function buscarPlan(ctx, preferir) {
   for (const tope of [TOPE_CARGA, 100]) {
     const preferida = preferir?.length ? posiciones(ctx, preferir) : null;
-    const plan = (preferida && evaluar(ctx, preferida, tope)) || (() => { const s = buscar(ctx, tope); return s ? evaluar(ctx, s, tope) : null; })();
+    const plan = (preferida && evaluar(ctx, preferida, tope)) || buscar(ctx, tope);
     if (plan) return plan;
   }
   return null;
@@ -399,7 +477,7 @@ export function alternativas(plan, indice, args) {
     nuevo[indice] = c.id;
     const seq = posiciones(ctx, nuevo);
     const p = seq && evaluar(ctx, seq, tope);
-    if (p) out.push({ id: c.id, enDestino: c.enDestino === true, cargador: c.cargador, km: c.km, desvioKm: c.desvioKm, precio: c.precio, plan: p });
+    if (p) out.push({ id: c.id, enDestino: c.enDestino === true, cargador: c.cargador, km: c.km, desvioKm: c.desvioKm, precio: c.precio, precioAprox: ctx.pago === "directo" || c.cargador.sinRevisar === true, plan: p });
   }
   return out;
 }

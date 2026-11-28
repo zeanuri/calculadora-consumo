@@ -4,7 +4,7 @@
 //   node cli/calcular.mjs --origen "43.263,-2.935" --destino "42.340,-3.704" --salida "2026-12-01 08:00"
 //        [--por "lat,lon[,nombre]"]... [--vuelta "2026-12-01 17:00"] [--soc 95] [--modo ahorro|normal|rapido | --crucero 120]
 //        [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] [--tramos fichero.json]
-//        [--planificar [--pago toyota_go|toyota_active|toyota_activeplus|zunder_app|tesla_app]]
+//        [--planificar [--pago directo|toyota_go|toyota_active|toyota_activeplus|zunder_app|tesla_app]]
 //
 // Imprime el resumen de cada trayecto. Con --tramos vuelca los tramos y la meteo usada en cada uno
 // (para compararlos con el prototipo de Python). Las horas son de Madrid. Un punto puede llevar un nombre
@@ -20,7 +20,7 @@ import { instanteMadrid } from "../js/meteo.js";
 import { MAX_POR } from "../js/ruta.js";
 import {
   textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, textoModo, numero, NB, NOTA_CONSUMO,
-  tituloTrayecto, textosPlan, nombrePago, NOTA_PLAN,
+  tituloTrayecto, textosPlan, nombrePago, NOTA_PLAN, NOTA_CENSO, AVISO_SIN_CENSO, usaCenso,
 } from "../js/vista.js";
 
 const AYUDA = `Uso: node cli/calcular.mjs --origen "lat,lon[,nombre]" --destino "lat,lon[,nombre]" --salida "AAAA-MM-DD HH:MM"
@@ -33,7 +33,9 @@ Velocidad: --modo ahorro (10 km/h por debajo del límite en autovía y carretera
 (10 km/h POR ENCIMA del límite en autovía y carretera). --crucero N (km/h) es el modo personalizado y no se combina con otro --modo.
 --minimo N (%): batería mínima al llegar al destino (por defecto 0). En el camino, la batería nunca baja del 10 % (margen en ruta).
 --planificar: añade el plan de paradas de carga de cada trayecto (con más frío y viento). --pago ${PAGOS.join("|")} (por defecto ${PAGO_DEFECTO})
-es cómo pagas: con cada forma solo valen los cargadores con precio para ella; solo vale con --planificar.`;
+es cómo pagas: con cada forma solo valen los cargadores con precio para ella; solo vale con --planificar.
+Los cargadores son la lista revisada (datos/cargadores.json) y el censo oficial de toda España (datos/censo.json: «sin revisar» y con precio aproximado «≈»;
+se regenera con node tools/censo.mjs).`;
 
 const CLAVES = new Set(["origen", "destino", "por", "salida", "vuelta", "soc", "modo", "crucero", "ocupantes", "equipaje", "minimo", "factor", "tramos", "planificar", "pago", "ayuda"]);
 
@@ -142,6 +144,8 @@ ${sn(tituloTrayecto(t))}`);
   }
   console.log(`
 ${NOTA_PLAN}`);
+  if (viaje.trayectos.some((t) => usaCenso(estado[t.id]))) console.log(NOTA_CENSO);
+  if (estado.sinCenso) console.log(AVISO_SIN_CENSO);
 }
 
 async function principal() {

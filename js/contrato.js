@@ -21,13 +21,15 @@ export const POTENCIA_MIN_KW = 50; // usuario, 28-nov: nunca un cargador de meno
 export const RADIO_CARGA_DESTINO_KM = 10; // la carga en el destino (primera parada de la vuelta) admite cargadores a ≤ 10 km del destino
 export const FACTOR_DESVIO = 1.3;       // km de desvío = 2 × FACTOR_DESVIO × distancia en línea recta
 export const V_DESVIO_KMH = 40;         // velocidad del desvío
-export const MIN_POR_PARADA = 5;        // minutos fijos por parada (aparcar, enchufar, pagar)
+export const MIN_POR_PARADA = 10;       // penalización fija por parada, en minutos (aparcar, enchufar, pagar; decisión del usuario, 28-nov: 10)
+export const MARGEN_EMPATE_MIN = 5;     // dos planes a ±5 min o menos están empatados: gana el de menos paradas del censo (más de la lista revisada)
 export const TOPE_CARGA = 80;           // no se carga por encima de este % (salvo que ningún plan quepa; entonces 100)
 export const EFICIENCIA_CARGA = 0.95;   // a la batería llega el 95 % de lo que entrega el cargador
 export const MAX_PARADAS = 8;           // tope de paradas que busca el planificador (no es decisión del usuario)
 
 // Formas de pago («Cómo pagas»): son las claves de `precios` de datos/cargadores.json. Por defecto, la tarjeta Toyota Go.
-export const PAGOS = ["toyota_go", "toyota_active", "toyota_activeplus", "zunder_app", "tesla_app"];
+// «directo» = pago directo en el cargador (sin tarjeta Toyota): va la primera en el selector; el valor por defecto sigue siendo la tarjeta Toyota Go.
+export const PAGOS = ["directo", "toyota_go", "toyota_active", "toyota_activeplus", "zunder_app", "tesla_app"];
 export const PAGO_DEFECTO = "toyota_go";
 
 // Privacidad (decisión del usuario, 27-nov): ~100 m en los extremos
