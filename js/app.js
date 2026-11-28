@@ -2,7 +2,7 @@
 // El cálculo está en calculo.js y los textos en vista.js; aquí solo hay DOM.
 // Privacidad: Photon solo mientras se escribe (con pausa y cancelación), Nominatim solo con «Buscar» o Intro y con
 // «Ver su dirección»; marcar o arrastrar la chincheta no llama a ningún buscador.
-import { PREFIJO, PAGOS, PAGO_DEFECTO } from "./contrato.js";
+import { PREFIJO, PAGOS, PAGO_DEFECTO, POTENCIAS_MIN, POTENCIA_MIN_KW } from "./contrato.js";
 import { parametros, CRUCERO_SIN_MARGEN } from "./motor.js";
 import { instanteMadrid, partesMadrid } from "./meteo.js";
 import { calcularViaje, cargarDatosCarga, planificarViaje, cambiarParadaViaje, alternativasViaje } from "./calculo.js";
@@ -16,11 +16,12 @@ import { CLAVE_COCHE, leerCoche, hayFicha, guardadoDeCoche, validarCoche, aplica
 import { indexarVehiculos, datosDeGrupo, grupoDeFicha, acabadosDeGrupo, acabadoVigente, conFactorDeLista } from "./coches.js";
 const SIN_FAVORITOS = "Todavía sin definir favoritos.";
 import {
-  textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, leerNumero, numero, numeroCorto, lineaCoche, textoCoche, correoCoche, NB, NOMBRE_TRAYECTO,
+  textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, leerNumero, numero, numeroCorto, lineaCoche, LINEA_SIN_COCHE, textoCoche, correoCoche, NB, NOMBRE_TRAYECTO,
   tituloTrayecto, textosPlan, textoAlternativa, PAGOS_TEXTO, NOTA_PLAN, NOTA_CENSO, NOTA_DIRECTO, AVISO_SIN_CENSO, usaCenso, correoCargador, TEXTO_INFORMAR,
 } from "./vista.js";
 
 const CLAVE_FORMULARIO = `${PREFIJO}formulario:v1`;
+const CLAVE_SIN_COCHE = `${PREFIJO}cocheSinIndicar:v1`; // true tras «Continuar» sin indicar el coche (usuario, 28-nov)
 const PAUSA_SUGERENCIAS_MS = 300;
 const TIEMPO_MANUAL = { T: 10, v: 0, d: 0, p: 0 };
 
@@ -467,6 +468,7 @@ async function iniciar() {
   const contenido = $("#contenido-resultado");
   let P = null;
   let coche = null;           // la ficha «Mi coche» en uso: la guardada o, sin ficha, la del C-HR+ por defecto
+  let sinCoche = false;       // «Continuar» sin elegir coche (usuario, 28-nov): se calcula con la ficha por defecto (el C-HR+); la línea dice LINEA_SIN_COCHE (vista.js) y el correo del cargador no lleva coche
   let ultimaEntrada = null;
   let viajeActual = null;
   let observador = null;
@@ -477,17 +479,24 @@ async function iniciar() {
   const selectPago = h("select", { id: "pago", "aria-describedby": "ayuda-pago" },
     PAGOS.map((p) => h("option", { value: p }, PAGOS_TEXTO[p])));
   selectPago.value = PAGO_DEFECTO;
+  // «Potencia mínima del cargador» (usuario, 28-nov): 50 kW si no se elige otra cosa; se guarda con el formulario como «Cómo pagas»
+  const selectPotencia = h("select", { id: "potencia-min", "aria-describedby": "ayuda-potencia-min" },
+    POTENCIAS_MIN.map((kw) => h("option", { value: String(kw) }, kw === POTENCIA_MIN_KW ? `${kw} kW (todos)` : `${kw} kW o más`)));
+  selectPotencia.value = String(POTENCIA_MIN_KW);
   const contenidoPlan = h("div", { class: "plan-contenido" });
   // Bajo «Calculado con el tiempo previsto.»: solo cuando el plan usa estaciones del censo oficial (sin revisar)
   const notaCenso = h("p", { class: "ayuda nota-censo", hidden: true }, NOTA_CENSO);
   const notaDirecto = h("p", { class: "ayuda nota-censo", hidden: true }, NOTA_DIRECTO);
   // «Contar cómo funciona este cargador»: abre el correo con los datos del cargador (y nada del viaje)
   // (con el nombre del coche y su potencia máxima de carga de «Mi coche» en la línea «modelo de coche»; nada más del usuario)
-  const enlaceInforme = (cargador, precio, aprox) => h("a", { class: "informar", href: correoCargador({ cargador, precio, pago: estadoPlan?.pago ?? selectPago.value, aprox, coche }), rel: "noopener" }, TEXTO_INFORMAR);
+  const enlaceInforme = (cargador, precio, aprox) => h("a", { class: "informar", href: correoCargador({ cargador, precio, pago: estadoPlan?.pago ?? selectPago.value, aprox, coche: sinCoche ? undefined : coche }), rel: "noopener" }, TEXTO_INFORMAR);
   const panelPlan = h("div", { id: "panel-plan", class: "plan-panel", hidden: true },
     h("div", { class: "campo campo-pago" },
       h("label", { for: "pago" }, "Cómo pagas"), selectPago,
       h("p", { class: "ayuda", id: "ayuda-pago" }, "Con cada forma solo valen los cargadores con precio para ella.")),
+    h("div", { class: "campo campo-pago" },
+      h("label", { for: "potencia-min" }, "Potencia mínima del cargador"), selectPotencia,
+      h("p", { class: "ayuda", id: "ayuda-potencia-min" }, "Solo se proponen cargadores de al menos esta potencia. Por encima de la carga rápida máxima de tu coche no cargas más rápido, y hay menos donde elegir.")),
     contenidoPlan,
     h("p", { class: "ayuda nota-plan" }, NOTA_PLAN),
     notaCenso, notaDirecto);
@@ -533,7 +542,7 @@ async function iniciar() {
     try {
       const datos = await datosDelPlan();
       if (viaje !== viajeActual || panelPlan.hidden) return;
-      estadoPlan = planificarViaje(viaje, datos, { pago: selectPago.value });
+      estadoPlan = planificarViaje(viaje, datos, { pago: selectPago.value, potenciaMin: Number(selectPotencia.value) });
       pintarPlan();
     } catch (e) {
       if (viaje !== viajeActual) return;
@@ -579,7 +588,7 @@ async function iniciar() {
     notaCenso.hidden = !viajeActual.trayectos.some((t) => usaCenso(estadoPlan[t.id]));
     notaDirecto.hidden = estadoPlan.pago !== "directo";
     contenidoPlan.replaceChildren(...(estadoPlan.sinCenso ? [h("p", { class: "ayuda plan-aviso" }, AVISO_SIN_CENSO)] : []), ...viajeActual.trayectos.map((t) => {
-      const x = textosPlan(estadoPlan[t.id], { pago: estadoPlan.pago, id: t.id, kmTotal: t.km });
+      const x = textosPlan(estadoPlan[t.id], { pago: estadoPlan.pago, id: t.id, kmTotal: t.km, potenciaMin: estadoPlan.potenciaMin });
       return h("section", { class: "plan-trayecto", "aria-label": tituloTrayecto(t) },
         h("h4", {}, tituloTrayecto(t)),
         x.mensaje ? h("p", { class: "plan-mensaje" }, x.mensaje) : null,
@@ -717,6 +726,7 @@ async function iniciar() {
   const cambiarCoche = $("#coche-cambiar");
   const cancelarCoche = $("#coche-cancelar");
   const guardarCoche = $("#coche-guardar");
+  const continuarCoche = $("#coche-continuar");
   const bloqueLista = $("#coche-lista");
   const bloqueResto = $("#coche-resto");
   const estadoLista = $("#coche-cargando");
@@ -850,15 +860,18 @@ async function iniciar() {
       .catch(() => false);
   }
 
+  // Se puede calcular con una ficha guardada o tras «Continuar» sin indicar el coche (usuario, 28-nov)
+  const puedeCalcular = () => hayCocheGuardado || sinCoche;
   function mostrarFicha(abierta) {
     fichaCoche.hidden = !abierta;
-    // usuario, 28-nov: la app obliga a elegir coche del listado; sin ficha válida no se ve el formulario del viaje
-    $("#formulario").hidden = !hayCocheGuardado;
-    $("#coche-obligatorio").hidden = hayCocheGuardado || estadoFicha !== "lista";
-    lineaCocheEl.hidden = abierta || !hayCocheGuardado;
-    cancelarCoche.hidden = !hayCocheGuardado;
+    // sin ficha válida ni «Continuar», no se ve el formulario del viaje
+    $("#formulario").hidden = !puedeCalcular();
+    $("#coche-obligatorio").hidden = puedeCalcular() || estadoFicha !== "lista";
+    lineaCocheEl.hidden = abierta || !puedeCalcular();
+    cancelarCoche.hidden = !puedeCalcular();
+    continuarCoche.hidden = puedeCalcular() || estadoFicha !== "lista";
     cambiarCoche.setAttribute("aria-expanded", String(abierta));
-    if (!abierta && coche) $("#coche-texto").textContent = lineaCoche(coche).replaceAll(NB, " ");
+    if (!abierta && coche) $("#coche-texto").textContent = sinCoche ? LINEA_SIN_COCHE : lineaCoche(coche).replaceAll(NB, " ");
   }
 
   if (P) {
@@ -875,11 +888,13 @@ async function iniciar() {
       if (ok && !hayCocheGuardado) coche = cocheDefecto(P);
       // un acabado guardado que ya no está en la lista de la versión se lee como «Sin indicar»
       else if (hayCocheGuardado && coche.acabado && acabadoVigente(grupoGuardado, coche.acabado) === "") { const { acabado: _viejo, ...sinAcabado } = coche; coche = sinAcabado; }
+      // «Continuar» de una visita anterior: sin ficha, se sigue con la de por defecto
+      sinCoche = ok && !hayCocheGuardado && leerAlmacen(CLAVE_SIN_COCHE) === true;
       // el factor del coche se recalcula desde la lista; una ficha de antes (factor escrito a mano) pasa a factor del coche × ajuste
       if (hayCocheGuardado) coche = conFactorDeLista(coche, guardada, grupoGuardado);
       aplicarEstado();
       if (hayCocheGuardado || !ok) ponerFicha(coche); else ponerFichaVacia();
-      mostrarFicha(!hayCocheGuardado);
+      mostrarFicha(!puedeCalcular());
     });
   } else {
     seccionCoche.hidden = true;
@@ -909,7 +924,18 @@ async function iniciar() {
   // «Mi coche no está»: no abre ningún modo manual; dice que la calculadora no está disponible para ese coche y ofrece proponerlo
   botonNoEsta.addEventListener("click", () => decirNoEsta(avisoNoEsta.hidden));
 
-  cambiarCoche.addEventListener("click", () => { ponerFicha(coche); mostrarFicha(true); seleccion.marca.focus(); });
+  // sin coche elegido, la ficha se abre vacía (para elegir uno)
+  cambiarCoche.addEventListener("click", () => { if (sinCoche) ponerFichaVacia(); else ponerFicha(coche); mostrarFicha(true); seleccion.marca.focus(); });
+  // «Continuar» (usuario, 28-nov): sigue sin elegir coche, con la ficha por defecto (el C-HR+); se recuerda en este navegador
+  continuarCoche.addEventListener("click", () => {
+    if (estadoFicha !== "lista") return;
+    sinCoche = true;
+    coche = cocheDefecto(P);
+    escribirAlmacen(CLAVE_SIN_COCHE, true);
+    limpiarErrores();
+    mostrarFicha(false);
+    cambiarCoche.focus();
+  });
   cancelarCoche.addEventListener("click", () => { mostrarFicha(false); cambiarCoche.focus(); });
   fichaCoche.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -947,12 +973,16 @@ async function iniciar() {
     const cambio = sinAcabado(nuevo) !== sinAcabado(coche);
     coche = nuevo;
     hayCocheGuardado = true;
+    // con un coche guardado se deja de calcular «sin indicar» (y el resultado de antes, hecho con los valores de referencia, ya no vale)
+    const veniaSinCoche = sinCoche;
+    sinCoche = false;
+    escribirAlmacen(CLAVE_SIN_COCHE, false);
     escribirAlmacen(CLAVE_COCHE, guardadoDeCoche(coche));
     // el factor de consumo vivía en el formulario de cada viaje: ya está en la ficha guardada, se quita del formulario guardado
     const viejo = leerAlmacen(CLAVE_FORMULARIO);
     if (viejo?.valores && "factor" in viejo.valores) { delete viejo.valores.factor; escribirAlmacen(CLAVE_FORMULARIO, viejo); }
     // con otro coche, un resultado ya calculado (y su plan de carga) deja de valer
-    if (cambio) descartarResultado();
+    if (cambio || veniaSinCoche) descartarResultado();
     ponerFicha(coche);
     mostrarFicha(false);
     cambiarCoche.focus();
@@ -969,12 +999,13 @@ async function iniciar() {
   }
 
   // ---- formulario: valores por defecto y guardado
-  const campos = ["bateria", "modo", "crucero", "ocupantes", "equipaje", "minimo", "pago", "salida-fecha", "salida-hora", "vuelta-fecha", "vuelta-hora"];
+  const campos = ["bateria", "modo", "crucero", "ocupantes", "equipaje", "minimo", "pago", "potencia-min", "salida-fecha", "salida-hora", "vuelta-fecha", "vuelta-hora"];
   // «modo» es un grupo de radios: su valor es el del marcado. «pago» («Cómo pagas») es el selector del panel del plan de carga:
-  // vive fuera del formulario y no siempre está en el documento, así que se lee y se pone por su referencia.
-  const val = (id) => (id === "modo" ? formulario.querySelector('input[name="modo"]:checked')?.value ?? "normal" : id === "pago" ? selectPago.value : $(`#${id}`).value);
+  // vive fuera del formulario y no siempre está en el documento, así que se lee y se pone por su referencia (igual «potencia-min»).
+  const fuera = { pago: selectPago, "potencia-min": selectPotencia };
+  const val = (id) => (id === "modo" ? formulario.querySelector('input[name="modo"]:checked')?.value ?? "normal" : fuera[id] ? fuera[id].value : $(`#${id}`).value);
   const poner = (id, v) => {
-    if (id === "modo") { const r = $(`#modo-${v}`); if (r) r.checked = true; } else if (id === "pago") selectPago.value = v; else $(`#${id}`).value = v;
+    if (id === "modo") { const r = $(`#modo-${v}`); if (r) r.checked = true; } else if (fuera[id]) fuera[id].value = v; else $(`#${id}`).value = v;
   };
 
   const minFecha = hoy();
@@ -1044,6 +1075,8 @@ async function iniciar() {
   for (const id of ["ocupantes", "equipaje"]) $(`#${id}`).addEventListener("input", actualizarPeso);
   // Cambiar la forma de pago se guarda con el formulario y recalcula el plan desde cero (las paradas cambiadas a mano no valen con otro pago)
   selectPago.addEventListener("change", () => { guardarFormulario(); if (!panelPlan.hidden && viajeActual) calcularPlan(); });
+  // La potencia mínima, igual: otro conjunto de cargadores, plan desde cero
+  selectPotencia.addEventListener("change", () => { guardarFormulario(); if (!panelPlan.hidden && viajeActual) calcularPlan(); });
   for (const r of formulario.querySelectorAll('input[name="trayecto"]')) r.addEventListener("change", () => { actualizarTrayecto(); guardarFormulario(); });
 
   // ---- errores del formulario y estados
@@ -1100,7 +1133,7 @@ async function iniciar() {
       minimo: numero("minimo", "Llegar con al menos", { vacio: 0 }),
       // el factor de consumo y el nombre salen de «Mi coche» (la batería disponible y la carga máxima, de P y de los datos del plan); `coche` es «Marca Modelo Versión»
       factorConsumo: coche ? factorUsado(coche) : 1,
-      coche: coche?.nombre ?? null,
+      coche: sinCoche ? null : coche?.nombre ?? null,
     };
     return { entrada, errores, primero };
   }

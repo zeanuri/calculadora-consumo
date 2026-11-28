@@ -9,8 +9,8 @@ import {
   MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA, MAX_PARADAS, POTENCIA_MIN_KW, MARGEN_EMPATE_MIN, PENALIZACION_PARADA_MIN,
 } from "./contrato.js";
 
-/** Cargador utilizable: potencia conocida de al menos POTENCIA_MIN_KW (50 kW). */
-export const potenciaValida = (c) => typeof c?.potenciaKw === "number" && c.potenciaKw >= POTENCIA_MIN_KW;
+/** Cargador utilizable: potencia conocida de al menos `min` kW (la «potencia mínima» del plan; nunca menos de POTENCIA_MIN_KW, 50 kW). */
+export const potenciaValida = (c, min = POTENCIA_MIN_KW) => typeof c?.potenciaKw === "number" && c.potenciaKw >= Math.max(POTENCIA_MIN_KW, Number(min) || 0);
 
 const EPS = 1e-9;
 const CAPAS_EXTRA = 3; // capas (paradas) más allá de la primera con solución que se siguen mirando: cada parada de más cuesta MIN_POR_PARADA = 10 min, así que 3 más (30 min) ya no compensan
@@ -27,18 +27,18 @@ export function distanciaKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Cargadores a ≤ RADIO_CARGADOR_KM en línea recta del centro de algún tramo, sin mirar la forma de pago.
+ * Cargadores de al menos `potenciaMin` kW a ≤ RADIO_CARGADOR_KM en línea recta del centro de algún tramo, sin mirar la forma de pago.
  * → [{ cargador, id, idx, km, distanciaKm, desvioKm }] ordenados por posición. `idx` = índice del tramo más cercano (la
  * batería en ese punto es el nodo `idx`), `km` = su `km0`, `desvioKm` = 2 × FACTOR_DESVIO × distancia en línea recta.
  */
-export function cercanos(tramos, cargadores) {
+export function cercanos(tramos, cargadores, potenciaMin = POTENCIA_MIN_KW) {
   const out = [];
   // Caja de la ruta con el radio de margen: descarta de un vistazo las estaciones lejanas (el censo trae miles)
   let latMin = Infinity; let latMax = -Infinity; let lonMin = Infinity; let lonMax = -Infinity;
   for (const t of tramos) { if (t.lat < latMin) latMin = t.lat; if (t.lat > latMax) latMax = t.lat; if (t.lon < lonMin) lonMin = t.lon; if (t.lon > lonMax) lonMax = t.lon; }
   const dLat = RADIO_CARGADOR_KM / 111;
   const dLon = dLat / Math.max(0.2, Math.cos((Math.max(Math.abs(latMin), Math.abs(latMax)) * Math.PI) / 180));
-  for (const c of (cargadores ?? []).filter(potenciaValida)) {
+  for (const c of (cargadores ?? []).filter((x) => potenciaValida(x, potenciaMin))) {
     if (c.lat < latMin - dLat || c.lat > latMax + dLat || c.lon < lonMin - dLon || c.lon > lonMax + dLon) continue;
     let idx = -1;
     let mejor = Infinity;
@@ -74,9 +74,9 @@ export function precioDe(cargador, pago) {
     ?? numeroPositivo(p?.toyota_go);
 }
 
-/** Candidatos de un trayecto (`{ tramos }`) para una forma de pago: los cercanos con precio para ella. Añade `precio`. */
-export function candidatos(trayecto, cargadores, pago) {
-  return cercanos(trayecto.tramos, cargadores)
+/** Candidatos de un trayecto (`{ tramos }`) para una forma de pago: los cercanos (de al menos `potenciaMin` kW) con precio para ella. Añade `precio`. */
+export function candidatos(trayecto, cargadores, pago, potenciaMin = POTENCIA_MIN_KW) {
+  return cercanos(trayecto.tramos, cargadores, potenciaMin)
     .map((c) => ({ ...c, precio: precioDe(c.cargador, pago) }))
     .filter((c) => c.precio !== null);
 }
@@ -141,7 +141,7 @@ const centimos = (x) => Math.round(x * 100 + 1e-9) / 100;
  * Prepara un trayecto: la energía por tramo, los candidatos y las funciones de arista (tramo entre dos puntos de parada).
  * Nodos del grafo: 0 = salida, 1..m = candidatos (por posición), m + 1 = destino.
  */
-function preparar({ tramos, escenario, adverso: advArg, soc0, cargadores, curva, pago, minimo = 0, P, cargaDestino }, { destino = false } = {}) {
+function preparar({ tramos, escenario, adverso: advArg, soc0, cargadores, curva, pago, minimo = 0, P, cargaDestino, potenciaMin = POTENCIA_MIN_KW }, { destino = false } = {}) {
   // `escenario`: el Resultado de `simular` con el que se planifica (la página pasa el central, el tiempo previsto: usuario,
   // 28-nov); `adverso` se acepta por compatibilidad (pruebas y llamadas antiguas).
   const adverso = escenario ?? advArg;
@@ -151,14 +151,14 @@ function preparar({ tramos, escenario, adverso: advArg, soc0, cargadores, curva,
   const n = e.length;
   const kmTotal = adverso.km;
   const kwhKm = Math.max(0, adverso.kwh / kmTotal); // consumo medio del trayecto en el escenario del plan (kWh/km)
-  const todos = cercanos(tramos, cargadores);
+  const todos = cercanos(tramos, cargadores, potenciaMin);
   const deRuta = todos.map((c) => ({ ...c, precio: precioDe(c.cargador, pago) })).filter((c) => c.precio !== null);
   // Carga en el destino (solo la vuelta): cargadores a ≤ RADIO_CARGA_DESTINO_KM del origen de este trayecto, con precio para el pago.
   // Van los primeros (nodos 1..k), con posición 0 y clave `destino:<id>`: así una misma estación puede ser también parada de ruta.
   const deDestino = destino && cargaDestino
     ? (cargadores ?? [])
       .map((c) => ({ c, d: distanciaKm(c.lat, c.lon, cargaDestino.lat, cargaDestino.lon), precio: precioDe(c, pago) }))
-      .filter((x) => x.d <= RADIO_CARGA_DESTINO_KM && x.precio !== null && potenciaValida(x.c))
+      .filter((x) => x.d <= RADIO_CARGA_DESTINO_KM && x.precio !== null && potenciaValida(x.c, potenciaMin))
       .sort((x, y) => x.d - y.d || revisado(x.c) - revisado(y.c) || x.c.id.localeCompare(y.c.id))
       .map(({ c, d, precio }) => ({ cargador: c, id: `destino:${c.id}`, idx: 0, km: 0, distanciaKm: d, desvioKm: 2 * FACTOR_DESVIO * d, precio, enDestino: true }))
     : [];
@@ -416,7 +416,7 @@ const posiciones = (ctx, ids) => {
  *   tramos     tramos del trayecto (con lat/lon y km0)
  *   escenario  Resultado de `simular` en el escenario central (`filas[i].e`, `km`, `kwh`, `tCondH`); `adverso` se acepta como sinónimo
  *   soc0       % con el que sale (en la vuelta, el % con el que acaba el plan de la ida)
- *   cargadores datos/cargadores.json · curva datos/curva_carga.json · pago una clave de PAGOS
+ *   cargadores datos/cargadores.json · curva datos/curva_carga.json · pago una clave de PAGOS · potenciaMin (opcional) kW mínimos del cargador, uno de POTENCIAS_MIN (50 por defecto)
  *   minimo     «llegar con al menos» (al destino se llega con max(minimo, 10 %)) · P parámetros del coche (`bateria_util`)
  *   preferir   (opcional) ids de cargadores de un plan anterior: se mantienen si siguen cumpliendo las reglas
  *   cargaDestino (opcional, solo la vuelta) { lat, lon } del origen del trayecto: si no hay plan con las reglas normales, la primera
@@ -425,7 +425,7 @@ const posiciones = (ctx, ids) => {
  *   minutosCarga, minutosDesvio, euros }], llegadaPct, minutosConducir, minutosCargar, minutosDesvio, minutosGestion,
  *   minutosTotal, euros, topeUsado (80 | 100 | null), salidaPct, kmTotal, cargaDestino (true si la primera parada es la carga en el destino),
  *   sinPlan?, sinCargaDestino? (true si se pidió la carga en destino y no hay cargador a ≤ 10 km con precio) } con sinPlan
- *   "sin_cargadores" (ninguno a ≤ 3 km de la ruta) | "pago" (hay, pero ninguno vale con esa forma de pago) | "imposible".
+ *   "sin_cargadores" (ninguno a ≤ 3 km de la ruta) | "potencia" (los hay, pero ninguno llega a la potencia mínima pedida) | "pago" (hay, pero ninguno vale con esa forma de pago) | "imposible".
  */
 export function planificar(args) {
   const normal = planNormal(preparar(args), args);
@@ -440,7 +440,8 @@ export function planificar(args) {
 // Plan con las reglas normales: sin paradas si ya llega; si no, tope 80 % y, solo si nada cabe, 100 %
 function planNormal(ctx, args) {
   if (ctx.arista(0, ctx.DEST, 100)) return evaluar(ctx, [], TOPE_CARGA);
-  if (!ctx.todos.length) return planVacio(ctx, "sin_cargadores");
+  // Sin ninguno con la potencia mínima pedida, pero sí con 50 kW: el motivo es la potencia (para decir «baja la potencia mínima»)
+  if (!ctx.todos.length) return planVacio(ctx, (args.potenciaMin ?? POTENCIA_MIN_KW) > POTENCIA_MIN_KW && cercanos(args.tramos, args.cargadores).length ? "potencia" : "sin_cargadores");
   if (!ctx.deRuta.length) return planVacio(ctx, "pago");
   return buscarPlan(ctx, args.preferir) ?? planVacio(ctx, "imposible");
 }

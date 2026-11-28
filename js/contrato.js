@@ -20,7 +20,9 @@ export const MARGEN_RUTA = 10;
 
 // Carga (parte 2, decisiones del usuario, 28-nov): ver docs/CONTRATO.md § Carga (parte 2)
 export const RADIO_CARGADOR_KM = 3;     // un cargador es candidato si está a ≤ 3 km en línea recta del centro de algún tramo
-export const POTENCIA_MIN_KW = 50; // usuario, 28-nov: nunca un cargador de menos de 50 kW (sin dato de potencia, fuera)
+export const POTENCIA_MIN_KW = 50; // usuario, 28-nov: nunca un cargador de menos de 50 kW (sin dato de potencia, fuera); es el mínimo por defecto y el suelo
+// «Potencia mínima del cargador» del plan (usuario, 28-nov): el usuario puede subir el mínimo a uno de estos escalones (niveles fijados por el usuario a la vista del censo)
+export const POTENCIAS_MIN = [50, 100, 150, 200, 300];
 export const RADIO_CARGA_DESTINO_KM = 10; // la carga en el destino (primera parada de la vuelta) admite cargadores a ≤ 10 km del destino
 export const FACTOR_DESVIO = 1.3;       // km de desvío = 2 × FACTOR_DESVIO × distancia en línea recta
 export const V_DESVIO_KMH = 40;         // velocidad del desvío

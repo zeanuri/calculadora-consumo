@@ -260,7 +260,9 @@ test("la página: selectores Marca → Modelo → Versión → Año sin modo man
   assert.ok(!/<input[^>]*id="coche-acabado"/.test(html) && !html.includes("Advance") && !html.includes("Spirit"));
   assert.ok(html.indexOf('id="coche-sel-version"') < html.indexOf('id="coche-acabado"') && html.indexOf('id="coche-acabado"') < html.indexOf('id="coche-no-esta"'), "el acabado va después de la versión");
   // la primera vez, la ficha sale vacía: el aviso no preselecciona nada
-  assert.match(html, /<p id="coche-obligatorio"[^>]*>Antes de calcular, elige tu coche: Marca, Modelo, Año y Versión\.<\/p>/);
+  assert.match(html, /<p id="coche-obligatorio"[^>]*>Elige tu coche \(Marca, Modelo, Año y Versión\) y guárdalo, o pulsa «Continuar» para calcular sin indicarlo\.<\/p>/);
+  // «Continuar» (usuario, 28-nov): abajo a la derecha, en la misma fila que «Guardar mi coche», después de él
+  assert.match(html, /id="coche-guardar"[\s\S]*?id="coche-cancelar"[\s\S]*?<button type="button" id="coche-continuar" class="boton coche-continuar" hidden>Continuar<\/button>\s*<\/div>/);
   assert.ok(!html.includes("Todo viene con los datos del Toyota"));
   // pie: la atribución de la DGT con la fecha de los datos y las condiciones de reutilización, y la de Open EV Data
   const texto = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
@@ -280,7 +282,14 @@ test("app.js: el listado se carga al abrir la página; sin listado la app no se 
   assert.match(app, /No se pudo cargar la lista de coches\. Recarga la página\./);
   assert.match(app, /estadoFicha = ok \? "lista" : "fallo"/);
   assert.match(app, /hayCocheGuardado = ok && hayFicha\(guardada\) && grupoGuardado !== null/);
-  assert.match(app, /\$\("#formulario"\)\.hidden = !hayCocheGuardado/);
+  assert.match(app, /const puedeCalcular = \(\) => hayCocheGuardado \|\| sinCoche;/);
+  assert.match(app, /\$\("#formulario"\)\.hidden = !puedeCalcular\(\)/);
+  // «Continuar»: solo con la ficha obligatoria (sin coche guardado ni «Continuar» previo) y con el listado cargado; se recuerda y la línea dice «Coche similar al Toyota C-HR+ Advance»
+  assert.match(app, /continuarCoche\.hidden = puedeCalcular\(\) \|\| estadoFicha !== "lista";/);
+  assert.match(app, /sinCoche = ok && !hayCocheGuardado && leerAlmacen\(CLAVE_SIN_COCHE\) === true;/);
+  assert.match(app, /sinCoche \? LINEA_SIN_COCHE : lineaCoche\(coche\)/);
+  assert.match(app, /mostrarFicha\(!puedeCalcular\(\)\);/, "tras «Continuar», al volver a abrir la página la ficha no se abre sola");
+  assert.match(app, /coche: sinCoche \? null : coche\?\.nombre \?\? null,/);
   assert.ok(!/modoFicha|manual\.|coche-a-lista|coche-manual/.test(app), "sin modo manual");
   assert.ok(!/datos\/coches(_propios)?\.json/.test(app), "la ficha ya no usa coches.json: es solo la fuente del cruce");
   assert.ok(!app.includes("Advance") && !app.includes("Spirit"));
@@ -322,4 +331,11 @@ test("un grupo con la WLTP completada por el fabricante lo dice en la línea de 
   const g = G("Marca", "Modelo", 200, 487, 195, { fuenteWltp: "https://fabricante.example/ficha" });
   assert.equal(datosDeGrupo(g).texto, "Batería y potencia de carga sin dato: escríbelas tú. Factor 1,46 por el consumo WLTP del fabricante (195 Wh/km).");
   assert.match(datosDeGrupo(LISTA[2]).texto, /consumo WLTP de la DGT/);
+});
+
+test("«Continuar» sin elegir coche: la línea dice «Coche similar al Toyota C-HR+ Advance» y se calcula con la ficha por defecto (el C-HR+)", async () => {
+  const { LINEA_SIN_COCHE } = await import("../js/vista.js");
+  assert.equal(LINEA_SIN_COCHE, "Coche similar al Toyota C-HR+ Advance");
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "css", "app.css"), "utf8");
+  assert.match(css, /\.coche-continuar \{ margin-left: auto; \}/, "a la derecha");
 });

@@ -34,7 +34,7 @@
     </p>
     <form id="coche-ficha" class="coche-ficha" novalidate autocomplete="off" hidden>
       <h2 id="titulo-coche">Mi coche</h2>
-      <p id="coche-obligatorio" class="aviso-coche" hidden>Antes de calcular, elige tu coche: Marca, Modelo, Año y Versión.</p>
+      <p id="coche-obligatorio" class="aviso-coche" hidden>Elige tu coche (Marca, Modelo, Año y Versión) y guárdalo, o pulsa «Continuar» para calcular sin indicarlo.</p>
       <p class="ayuda">Cada coche gasta y carga distinto. Se guarda solo en este navegador y no se envía a ningún servicio.</p>
       <p id="coche-cargando" class="ayuda" role="status">Cargando la lista de coches…</p>
       <div id="coche-lista" hidden>
@@ -98,6 +98,7 @@
       <div class="fila-botones">
         <button type="submit" id="coche-guardar" class="boton-principal">Guardar mi coche</button>
         <button type="button" id="coche-cancelar" class="boton" hidden>Cancelar</button>
+        <button type="button" id="coche-continuar" class="boton coche-continuar" hidden>Continuar</button>
       </div>
       </div>
     </form>

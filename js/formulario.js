@@ -3,7 +3,7 @@
 // antes de existir «Pasando por» se sigue leyendo.
 import { MAX_POR } from "./ruta.js";
 import { MODOS } from "./motor.js";
-import { PAGOS } from "./contrato.js";
+import { PAGOS, POTENCIAS_MIN } from "./contrato.js";
 
 const lugarValido = (l) => Boolean(l) && typeof l.nombre === "string" && Number.isFinite(l.lat) && Number.isFinite(l.lon);
 const lugarOnull = (l) => (lugarValido(l) ? l : null);
@@ -50,6 +50,8 @@ export function leerGuardado(g, { campos, minFecha }) {
   }
   // Cómo pagas (parte 2): opcional; un valor que no es ninguna forma de pago se descarta (queda la de por defecto)
   if (campos.includes("pago") && !PAGOS.includes(valores.pago)) delete valores.pago;
+  // Potencia mínima del cargador: solo uno de los escalones; otro valor se descarta (quedan los 50 kW de por defecto)
+  if (campos.includes("potencia-min") && !POTENCIAS_MIN.map(String).includes(valores["potencia-min"])) delete valores["potencia-min"];
   return {
     origen: lugarOnull(g.origen),
     destino: lugarOnull(g.destino),

@@ -95,6 +95,8 @@ button, input, select { font: inherit; color: inherit; }
 .coche-ficha input[readonly] { background: var(--acento-claro); border-color: var(--borde); font-weight: 600; color: var(--acento-oscuro); }
 .coche-ficha .fila-botones { margin-top: 4px; }
 .coche-ficha .fila-botones { align-items: center; }
+/* «Continuar» sin indicar el coche (usuario, 28-nov): abajo a la derecha, frente a «Guardar mi coche» */
+.coche-continuar { margin-left: auto; }
 .coche-origen { margin-top: -4px; }
 .coche-falta { font-size: 14px; }
 

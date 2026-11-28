@@ -358,7 +358,8 @@ test("«Contar cómo funciona este cargador» rellena el modelo con «Marca Mode
   const sin = desmontar(correoCargador({ cargador, precio: 0.6, pago: "toyota_go", fecha: "2026-11-28" })).cuerpo;
   assert.ok(sin.split("\n").includes("Potencia máxima que recibió tu coche (kW) y modelo de coche:"));
   // la página lo pide con la ficha en uso
-  assert.match(readFileSync(join(raiz, "js", "app.js"), "utf8"), /correoCargador\(\{ cargador, precio, pago: [^}]*aprox, coche \}\)/);
+  // (tras «Continuar» sin elegir coche, el correo va sin coche: la plantilla de siempre)
+  assert.match(readFileSync(join(raiz, "js", "app.js"), "utf8"), /correoCargador\(\{ cargador, precio, pago: [^}]*aprox, coche: sinCoche \? undefined : coche \}\)/);
 });
 
 // ------------------------------------------------------------------------------------------------ línea de órdenes

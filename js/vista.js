@@ -160,6 +160,9 @@ export function lineaCoche(c) {
   return `Mi coche: ${nombre} · ${numeroCorto(c.bateriaKwh)}${NB}kWh · consumo ${numeroCorto(c.factor)}${c.ajuste && c.ajuste !== 1 ? ` × ${numeroCorto(c.ajuste)}` : ""} · carga hasta ${numeroCorto(c.cargaMaxKw)}${NB}kW`;
 }
 
+/** Línea compacta cuando el usuario ha seguido con «Continuar» sin elegir coche (usuario, 28-nov): se calcula con los valores del coche de referencia. */
+export const LINEA_SIN_COCHE = "Coche similar al Toyota C-HR+ Advance";
+
 /** Línea discreta del resultado, solo si el factor de consumo no es 1: «Coche: Mi coche, consumo ×1,1.» (sin nombre: «Coche: consumo ×1,1.»). Si no, null. */
 export function textoCoche({ coche, factorConsumo }) {
   if (!(Number.isFinite(factorConsumo) && factorConsumo !== 1)) return null;
@@ -352,6 +355,8 @@ export const nombrePago = (pago) => PAGOS_TEXTO[pago] ?? String(pago);
 export const NOTA_PLAN = "Calculado con el tiempo previsto.";
 export const MENSAJE_SIN_PLAN = "Con los cargadores rápidos conocidos no se puede hacer este trayecto.";
 export const MENSAJE_SIN_CARGADORES = "No hay cargadores rápidos en esta ruta.";
+/** Detrás del motivo, cuando el usuario ha subido la potencia mínima del cargador. */
+export const MENSAJE_BAJAR_POTENCIA = "Prueba con una potencia mínima del cargador más baja.";
 /** Bajo «Calculado con el tiempo previsto.», cuando el plan usa estaciones del censo oficial (sin revisar). */
 export const NOTA_CENSO = "Cargadores sin revisar: datos oficiales (DGT/MITECO) y precio aproximado; compruébalo en la app del operador.";
 /** Cuando no se ha podido cargar el censo: el plan solo usa la lista revisada. */
@@ -513,15 +518,17 @@ export function correoPropuesta() {
   ].join("\n"));
 }
 
-/** Por qué un trayecto no tiene plan (`plan.sinPlan`), en una frase. `pago` = forma de pago elegida. */
-export function mensajeSinPlan(plan, { pago, id = "ida" } = {}) {
+/** Por qué un trayecto no tiene plan (`plan.sinPlan`), en una frase. `pago` = forma de pago elegida; `potenciaMin` = kW mínimos pedidos (50 por defecto). */
+export function mensajeSinPlan(plan, { pago, id = "ida", potenciaMin = 50 } = {}) {
+  const subida = potenciaMin > 50; // con la potencia mínima subida, el remedio puede ser bajarla
   switch (plan.sinPlan) {
     case "sin_cargadores": return MENSAJE_SIN_CARGADORES;
-    case "pago": return `Con «${nombrePago(pago)}» no hay ningún cargador rápido en esta ruta.`;
+    case "potencia": return `No hay cargadores de al menos ${numero(potenciaMin)}${NB}kW en esta ruta. ${MENSAJE_BAJAR_POTENCIA}`;
+    case "pago": return `Con «${nombrePago(pago)}» no hay ningún cargador rápido en esta ruta.${subida ? ` ${MENSAJE_BAJAR_POTENCIA}` : ""}`;
     case "ida": return MENSAJE_SIN_IDA;
     default:
       // La vuelta empieza con una carga en el destino si puede; si no hay ningún cargador cerca del destino, se dice
-      return plan.sinCargaDestino ? `${MENSAJE_SIN_PLAN} ${MENSAJE_SIN_CARGADORES_DESTINO}` : MENSAJE_SIN_PLAN;
+      return [MENSAJE_SIN_PLAN, plan.sinCargaDestino ? MENSAJE_SIN_CARGADORES_DESTINO : null, subida ? MENSAJE_BAJAR_POTENCIA : null].filter(Boolean).join(" ");
   }
 }
 
@@ -531,9 +538,9 @@ export function mensajeSinPlan(plan, { pago, id = "ida" } = {}) {
  *  · sin paradas → `vacio` («Sin paradas: llegas con 34 %.»);
  *  · si no, las paradas y los totales.
  */
-export function textosPlan(plan, { pago, id = "ida", kmTotal } = {}) {
+export function textosPlan(plan, { pago, id = "ida", kmTotal, potenciaMin } = {}) {
   const o = { mensaje: null, vacio: null, paradas: [], totales: null };
-  if (plan.sinPlan) { o.mensaje = mensajeSinPlan(plan, { pago, id }); return o; }
+  if (plan.sinPlan) { o.mensaje = mensajeSinPlan(plan, { pago, id, potenciaMin }); return o; }
   if (!plan.paradas.length) { o.vacio = `Sin paradas: llegas con ${pctAbajo(plan.llegadaPct)}.`; return o; }
   o.paradas = plan.paradas.map((p) => textoParada(p, kmTotal ?? plan.kmTotal));
   o.totales = textoTotales(plan);

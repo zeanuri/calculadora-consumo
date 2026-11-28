@@ -9,10 +9,10 @@ import { dirname, join } from "node:path";
 import { parametros, simular, tramosSinteticos, meteoFija, masa } from "../js/motor.js";
 import { evaluarTrayecto, evaluarViaje } from "../js/veredicto.js";
 import {
-  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, MARGEN_EMPATE_MIN, PENALIZACION_PARADA_MIN, TOPE_CARGA, EFICIENCIA_CARGA, PAGOS, PAGO_DEFECTO,
+  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, MARGEN_EMPATE_MIN, PENALIZACION_PARADA_MIN, TOPE_CARGA, EFICIENCIA_CARGA, PAGOS, PAGO_DEFECTO, POTENCIAS_MIN, POTENCIA_MIN_KW,
 } from "../js/contrato.js";
 import {
-  planificar, puntuacion, cambiarParada, alternativas, candidatos, cercanos, precioDe, minutosCarga, potenciaCarga, puntosCurva, socNodos, distanciaKm,
+  planificar, puntuacion, cambiarParada, alternativas, candidatos, cercanos, precioDe, minutosCarga, potenciaCarga, puntosCurva, socNodos, distanciaKm, potenciaValida,
 } from "../js/carga.js";
 import { planificarViaje, cambiarParadaViaje, alternativasViaje, cargarDatosCarga } from "../js/calculo.js";
 import { guardadoDeFormulario, leerGuardado, indiceHuecoPor, lugarDeFavorito, nombreDeFavorito } from "../js/formulario.js";
@@ -819,4 +819,67 @@ test("nunca un cargador de menos de 50 kW ni sin dato de potencia (usuario, 28-n
   const cargadores = [cargador("lento", en(gasto, 50), { potencia: 22 }), cargador("sin-dato", en(gasto, 50), { potencia: null }), cargador("justo", en(gasto, 52), { potencia: 50 })];
   const ids = candidatos({ tramos: caso({ gasto, soc0: 70, cargadores }).tramos }, cargadores, "toyota_go").map((c) => c.id);
   assert.deepEqual(ids, ["justo"]);
+});
+
+// ------------------------------------------------------------------------------------------------ potencia mínima del cargador (usuario, 28-nov)
+
+test("potencia mínima: escalones 50, 100, 150, 200 y 300 kW; 50 por defecto y como suelo", () => {
+  assert.deepEqual(POTENCIAS_MIN, [50, 100, 150, 200, 300]);
+  assert.equal(POTENCIA_MIN_KW, 50);
+  const tramos = ruta(300);
+  const lista = [cargador("p40", 100, { potencia: 40 }), cargador("p50", 110, { potencia: 50 }), cargador("p100", 120, { potencia: 100 }),
+    cargador("p150", 130, { potencia: 150 }), cargador("p300", 140, { potencia: 300 }), cargador("sin", 150, { potencia: null })];
+  assert.deepEqual(cercanos(tramos, lista).map((x) => x.id), ["p50", "p100", "p150", "p300"], "por defecto, 50 kW; sin dato de potencia, fuera");
+  assert.deepEqual(cercanos(tramos, lista, 150).map((x) => x.id), ["p150", "p300"]);
+  assert.deepEqual(cercanos(tramos, lista, 30).map((x) => x.id), ["p50", "p100", "p150", "p300"], "nunca por debajo de 50 kW");
+  assert.deepEqual(candidatos({ tramos }, lista, "toyota_go", 200).map((x) => x.id), ["p300"]);
+  assert.ok(potenciaValida({ potenciaKw: 100 }, 100) && !potenciaValida({ potenciaKw: 99 }, 100) && !potenciaValida({ potenciaKw: 49 }));
+});
+
+test("potencia mínima: sin cargadores que lleguen a ella, el motivo es «potencia» y el mensaje dice que se baje", () => {
+  const gasto = 100;
+  const args = caso({ gasto, soc0: 70, cargadores: [cargador("lento", en(gasto, 50), { potencia: 100 })] });
+  assert.equal(planificar(args).paradas[0].id, "lento", "con 50 kW por defecto, el de 100 kW vale");
+  assert.equal(planificar({ ...args, potenciaMin: 100 }).paradas[0].id, "lento", "con 100 kW también");
+  const p = planificar({ ...args, potenciaMin: 150 });
+  assert.equal(p.sinPlan, "potencia");
+  assert.equal(sn(textosPlan(p, { pago: "toyota_go", potenciaMin: 150 }).mensaje), "No hay cargadores de al menos 150 kW en esta ruta. Prueba con una potencia mínima del cargador más baja.");
+  // sin ningún cargador en la ruta, el motivo sigue siendo «sin cargadores», aunque la potencia mínima esté subida
+  assert.equal(planificar({ ...args, cargadores: [], potenciaMin: 150 }).sinPlan, "sin_cargadores");
+  // «imposible» con la potencia mínima subida lleva la pista; con 50 kW, no
+  assert.equal(textosPlan({ sinPlan: "imposible" }, { potenciaMin: 50 }).mensaje, MENSAJE_SIN_PLAN);
+  assert.ok(textosPlan({ sinPlan: "pago" }, { pago: "tesla_app", potenciaMin: 150 }).mensaje.endsWith("Prueba con una potencia mínima del cargador más baja."));
+  assert.ok(!textosPlan({ sinPlan: "pago" }, { pago: "tesla_app" }).mensaje.includes("potencia mínima"));
+  assert.ok(textosPlan({ sinPlan: "imposible" }, { potenciaMin: 200 }).mensaje.endsWith("Prueba con una potencia mínima del cargador más baja."));
+});
+
+test("potencia mínima: el plan, las alternativas y el cambio de parada solo usan cargadores que llegan a ella", () => {
+  const gasto = 100;
+  const cargadores = [cargador("c100", en(gasto, 48), { potencia: 100 }), cargador("c350", en(gasto, 50)), cargador("c120", en(gasto, 52), { potencia: 120 })];
+  const viaje = viajeDe({ gasto, soc0: 70, minimo: 0 });
+  const datos = { cargadores, curva: CURVA, P };
+  const base = planificarViaje(viaje, datos);
+  assert.equal(base.potenciaMin, 50, "50 kW si no se elige otra cosa");
+  const e = planificarViaje(viaje, datos, { potenciaMin: 150 });
+  assert.equal(e.potenciaMin, 150);
+  assert.deepEqual(e.ida.paradas.map((p) => p.id), ["c350"]);
+  assert.deepEqual(alternativasViaje(viaje, e, "ida", 0, datos).map((a) => a.id), [], "ni el de 100 ni el de 120 kW salen como alternativa");
+  assert.equal(cambiarParadaViaje(viaje, e, "ida", 0, "c100", datos), null, "no se puede cambiar a uno de menos potencia");
+  assert.ok(alternativasViaje(viaje, base, "ida", 0, datos).length >= 1, "con 50 kW sí hay alternativas");
+  assert.throws(() => planificarViaje(viaje, datos, { potenciaMin: 120 }), /Potencia mínima del cargador/);
+  // la ida (no solo la vuelta y los cambios) respeta la potencia mínima: con solo cargadores de 100 y 120 kW y 150 pedidos, no hay plan
+  const lentos = { cargadores: cargadores.filter((c) => c.potenciaKw < 150), curva: CURVA, P };
+  assert.ok(!planificarViaje(viaje, lentos).ida.sinPlan, "con 50 kW, la ida tiene plan");
+  const sinRapidos = planificarViaje(viaje, lentos, { potenciaMin: 150 });
+  assert.equal(sinRapidos.ida.sinPlan, "potencia");
+  assert.equal(sinRapidos.vuelta.sinPlan, "ida");
+});
+
+test("«Potencia mínima del cargador» se guarda con el formulario; un valor que no es un escalón se descarta", () => {
+  const campos = ["bateria", "potencia-min"];
+  const g = guardadoDeFormulario({ origen: null, destino: null, idaYVuelta: true, valores: { bateria: "95", "potencia-min": "150" } });
+  assert.equal(leerGuardado(g, { campos, minFecha: "2020-01-01" }).valores["potencia-min"], "150");
+  for (const malo of ["120", "abc", "", "30"]) {
+    assert.equal(leerGuardado({ ...g, valores: { ...g.valores, "potencia-min": malo } }, { campos, minFecha: "2020-01-01" }).valores["potencia-min"], undefined, malo);
+  }
 });

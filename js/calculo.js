@@ -6,7 +6,7 @@
 // Orden de las peticiones: ruta de ida → meteo de la ida → ruta de vuelta → meteo de la vuelta, UNA
 // DETRÁS DE OTRA (Valhalla público admite 1 petición por segundo). La vuelta es un trayecto propio
 // (destino → origen), no la ida al revés, y su meteo se pide con su propia hora.
-import { URL as SERVICIOS, PAGOS, PAGO_DEFECTO } from "./contrato.js";
+import { URL as SERVICIOS, PAGOS, PAGO_DEFECTO, POTENCIAS_MIN, POTENCIA_MIN_KW } from "./contrato.js";
 import { planificar, cambiarParada, alternativas } from "./carga.js";
 import { indexarOperadores, cargadoresDeCenso } from "./censo.js";
 import { masa, MODOS } from "./motor.js";
@@ -247,12 +247,17 @@ const comprobarPago = (pago) => {
   return pago;
 };
 
+const comprobarPotencia = (kw) => {
+  if (!POTENCIAS_MIN.includes(kw)) throw new ErrorCalculo(`Potencia mínima del cargador: «${kw}» no es ninguno de los valores (${POTENCIAS_MIN.join(", ")} kW).`);
+  return kw;
+};
+
 // Argumentos de carga.js para un trayecto: la ida sale con su batería; la vuelta, con la que deja el plan de la ida
 function argumentosPlan(viaje, estado, id, datos) {
   const t = viaje.trayectos.find((x) => x.id === id);
   // Escenario del plan (usuario, 28-nov): el tiempo PREVISTO (central), no «más frío y viento»; el margen del 10 % hace de colchón
   const soc0 = id === "ida" ? t.evaluacion.central.socNodo[0] : estado.ida.llegadaPct;
-  const args = { tramos: t.tramos, escenario: t.evaluacion.central, soc0, cargadores: cargadoresDelPlan(datos), curva: escalarCurva(datos.curva, datos.cargaMaxKw), pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
+  const args = { tramos: t.tramos, escenario: t.evaluacion.central, soc0, cargadores: cargadoresDelPlan(datos), curva: escalarCurva(datos.curva, datos.cargaMaxKw), pago: estado.pago, potenciaMin: estado.potenciaMin ?? POTENCIA_MIN_KW, minimo: viaje.entrada.minimo, P: datos.P };
   // La vuelta, si no tiene plan con las reglas normales, empieza con una carga en el destino de la ida (= su origen)
   if (id === "vuelta") {
     const d = viaje.trayectos.find((x) => x.id === "ida")?.a;
@@ -275,12 +280,14 @@ function planVuelta(viaje, estado, datos, previa) {
  * central (el tiempo previsto). La vuelta sale con el % con el que acaba el plan de la ida; si la ida no tiene plan, la vuelta
  * queda con sinPlan "ida". `datos` = { cargadores, curva, P, cargaMaxKw?, censo?, sinCenso? } (lo de `cargarDatosCarga` más P, que lleva la batería de «Mi coche», y `cargaMaxKw`,
  * su potencia máxima de carga: escala la curva respecto de los 150 kW del C-HR+; sin ella, la curva tal cual). `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
- * → { pago, ida: plan, vuelta: plan | null } (forma del plan en carga.js).
+ * `potenciaMin` (kW, uno de POTENCIAS_MIN; 50 por defecto): solo cuentan los cargadores de al menos esa potencia, también al cambiar una parada.
+ * → { pago, potenciaMin, ida: plan, vuelta: plan | null } (forma del plan en carga.js).
  */
-export function planificarViaje(viaje, datos, { pago = PAGO_DEFECTO, previo } = {}) {
+export function planificarViaje(viaje, datos, { pago = PAGO_DEFECTO, potenciaMin = POTENCIA_MIN_KW, previo } = {}) {
   comprobarPago(pago);
-  const estado = { pago, ida: null, vuelta: null };
-  estado.ida = planificar({ ...argumentosPlan(viaje, { pago, ida: null }, "ida", datos), preferir: ids(previo?.ida) });
+  comprobarPotencia(potenciaMin);
+  const estado = { pago, potenciaMin, ida: null, vuelta: null };
+  estado.ida = planificar({ ...argumentosPlan(viaje, { pago, potenciaMin, ida: null }, "ida", datos), preferir: ids(previo?.ida) });
   estado.vuelta = planVuelta(viaje, estado, datos, previo?.vuelta);
   if (datos.sinCenso) estado.sinCenso = true; // el censo no se ha podido cargar: el plan es solo con la lista revisada
   return estado;
