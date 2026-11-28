@@ -1,0 +1,93 @@
+{
+  "coche": "Toyota C-HR+ 77 kWh FWD",
+  "fuente": "https://evkx.net/models/toyota/c-hrplus/c-hrplus_77_kwh/chargingcurve/",
+  "fecha": "2026-11-28",
+  "puntos": [
+    [
+      0,
+      30
+    ],
+    [
+      5,
+      70
+    ],
+    [
+      10,
+      110
+    ],
+    [
+      15,
+      150
+    ],
+    [
+      20,
+      142
+    ],
+    [
+      25,
+      135
+    ],
+    [
+      30,
+      127
+    ],
+    [
+      35,
+      119
+    ],
+    [
+      40,
+      112
+    ],
+    [
+      45,
+      104
+    ],
+    [
+      50,
+      96
+    ],
+    [
+      55,
+      89
+    ],
+    [
+      60,
+      81
+    ],
+    [
+      65,
+      74
+    ],
+    [
+      70,
+      66
+    ],
+    [
+      75,
+      58
+    ],
+    [
+      80,
+      51
+    ],
+    [
+      85,
+      43
+    ],
+    [
+      90,
+      35
+    ],
+    [
+      95,
+      28
+    ],
+    [
+      100,
+      20
+    ]
+  ],
+  "tiempo10a80min": 28,
+  "notas": "Potencia = la que entrega el cargador (kW), no la que entra en la batería: evkx descuenta ~5 % de pérdidas, así que a la batería llegan unos 5 % menos. Pico 150 kW hacia el 15 %. Con esta curva evkx tarda 34 min (34 m 4 s) de 10 a 80 %; Toyota publica unos 28 min de 10 a 80 % a 150 kW CC y 25 °C, y es el valor de tiempo10a80min. La curva es, pues, algo más lenta que el dato del fabricante; los puntos son pares [% batería, kW] cada 5 % tomados de la tabla de 1 % de evkx. Fuente: página FWD de evkx (hay otra aparte para el AWD), curva ESTIMADA por evkx a partir de datos del fabricante y de packs similares, página modificada el 13-ago-2026, leída el 28-nov-2026. Tiempo publicado de Toyota: https://www.toyota.es/coches/toyota-c-hr-plus. Sustituir por la curva medida con el coche tras la entrega (28-mar-2027)."
+}

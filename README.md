@@ -14,7 +14,7 @@ Pones origen, destino, fecha y hora, la batería con la que sales y cómo piensa
 
 Cuando la carga no es «sin carga», la página muestra cuánto falta y dos formas de arreglarlo: salir con el 100 % o ir 10 km/h más despacio en autovía y carretera. «Llegar» es llegar al destino con al menos el porcentaje que pidas en «Llegar con al menos» (0 si lo dejas vacío) y no bajar del 10 % de batería en ningún punto del camino, la llegada incluida: el repostaje puede hacerse con ese 10 %, lo importante es no quedarse tirado.
 
-**Es una estimación contrastada con viajes reales de otros dueños del C-HR+, con ajuste del factor de consumo para usarla con cualquier otro coche.** Es la parte 1 de la calculadora; la planificación de las paradas de carga (parte 2) todavía no existe.
+**Es una estimación contrastada con viajes reales de otros dueños del C-HR+, con ajuste del factor de consumo para usarla con cualquier otro coche.** Es la parte 1 de la calculadora; la parte 2, «Planificar la carga», está más abajo.
 
 ## Cómo se usa
 
@@ -53,6 +53,16 @@ Cada trayecto dice, bajo la distancia y el tiempo, cuántos kilómetros son de a
 
 1 es un C-HR+. Pon 1,1 o 1,2 para un coche que gasta un 10 o un 20 % más (multiplica la energía que gasta cada tramo; no cambia lo que recupera en las bajadas).
 
+## Planificar la carga (parte 2)
+
+Si algún trayecto sale con «carga recomendada» o «carga necesaria», aparece el botón **Planificar la carga**. La página propone las paradas, trayecto por trayecto, **con más frío y viento** (el escenario adverso, para no quedarse corto), y cada parada tiene un botón **Cambiar** con los otros cargadores que valen en su lugar; al elegir uno, recalcula. Reglas: se llega a cada cargador con al menos el 10 %, en ningún punto se baja del 10 %, al destino se llega con lo que pidas en «Llegar con al menos» (o el 10 %) y en cada parada se carga lo justo para llegar a la siguiente, sin pasar del 80 % (solo si no cabe ningún plan, hasta el 100 %, y lo dice). Gana el plan con menos paradas y, a igualdad, el de menos tiempo (conducir, desvío, cargar y 5 min por parada). En ida y vuelta, la vuelta sale con la batería con la que acaba la ida. Si con eso la vuelta no tiene plan (por ejemplo, sale con el 10 % y no llega a ningún cargador), su primera parada es una **carga en el destino, antes de volver**: un cargador de la lista a 10 km o menos del destino (el desvío se cuenta), al que se puede llegar por debajo del 10 % por el desvío (no por debajo del 0 %). Si no hay ninguno cerca del destino, la página lo dice.
+
+**Cómo pagas** (se guarda con el formulario): Tarjeta Toyota Go (por defecto), Tarjeta Toyota Active, Tarjeta Toyota Active+, App de Zunder o App de Tesla. Con cada forma solo valen los cargadores con precio para ella: la tarjeta Toyota no vale en Tesla, con la app de Tesla solo valen los Supercargadores y con la de Zunder, los Zunder.
+
+Los cargadores son una **lista propia** de 29 sitios de carga rápida de la ruta Bilbao-Madrid (`datos/cargadores.json`), no un mapa de todos los cargadores: fuera de esa ruta la página dirá que no hay cargadores. Cuentan los que están a 3 km o menos de la ruta, con el desvío (2 × 1,3 × distancia en línea recta, a 40 km/h) en energía y tiempo. **Los precios (€/kWh con IVA) son de la fecha que cada cargador lleva en `fechaPrecios`**: Toyota, 27-nov-2026; Zunder y Tesla, marzo de 2026. Cambian: compruébalos en el cargador. La carga sigue la curva de `datos/curva_carga.json` (estimada, del C-HR+ de 77 kWh; unos 34 min de 10 a 80 %) y a la batería llega el 95 % de lo que entrega el cargador. Es una estimación: no incluye colas, cargadores averiados ni que parar cambia la hora y, con ella, el tiempo de los tramos siguientes.
+
+Desde la terminal: `--planificar` y `--pago toyota_go|toyota_active|toyota_activeplus|zunder_app|tesla_app` (ver abajo).
+
 ## De dónde salen los datos
 
 | Dato | Servicio |
@@ -65,6 +75,7 @@ Cada trayecto dice, bajo la distancia y el tiempo, cuántos kilómetros son de a
 | Búsqueda precisa y dirección de un punto | [Nominatim](https://nominatim.org/) |
 | Mapa | Teselas de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores, ODbL), con [Leaflet](https://leafletjs.com/) incluido en `vendor/` |
 | Parámetros del coche | `datos/vehiculo.json`, cada uno con su fuente y su incertidumbre |
+| Cargadores, precios y curva de carga | `datos/cargadores.json` y `datos/curva_carga.json`, con su fuente y fecha (no se pide nada a ningún servicio) |
 
 Son servicios públicos y gratuitos: la página respeta sus límites (una petición por segundo a Valhalla y a Nominatim, sin autocompletar en Nominatim) y, aun así, pueden fallar o ir lentos.
 
@@ -110,10 +121,10 @@ node cli/calcular.mjs --origen "43.2627,-2.9349" --destino "42.3407,-3.7048" \
   --salida "2026-12-01 08:00" --vuelta "2026-12-01 17:00" \
   [--por "42.9,-3.0,Orduña"] [--por "42.6,-3.3"] \
   [--soc 95] [--modo normal | --crucero 120] [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] \
-  [--tramos tramos.json]
+  [--tramos tramos.json] \n  [--planificar [--pago toyota_go]]
 ```
 
-`--modo ahorro|normal|rapido` elige el modo de conducción (por defecto, normal); `--crucero N` es el modo personalizado y no se combina con `--modo`. `--minimo N` es la batería mínima al llegar al destino (en el camino rige siempre el 10 %). Imprime, por trayecto, los kilómetros (con su reparto por tipo de vía), el tiempo, el veredicto, el porcentaje de llegada en los dos escenarios, la fuente del tiempo y los avisos. Un punto puede llevar nombre: `"43.2627,-2.9349,Bilbao"`. `--por` añade un punto intermedio de la ida (repetible, **hasta 2 veces**; con 3 da error antes de pedir nada): van en el orden en que se escriben, valen con y sin `--vuelta`, y la vuelta no pasa por ellos. Con `--tramos` vuelca cada tramo con la meteo usada, para compararlo con otras implementaciones. Las horas son de Madrid.
+`--modo ahorro|normal|rapido` elige el modo de conducción (por defecto, normal); `--crucero N` es el modo personalizado y no se combina con `--modo`. `--minimo N` es la batería mínima al llegar al destino (en el camino rige siempre el 10 %). Imprime, por trayecto, los kilómetros (con su reparto por tipo de vía), el tiempo, el veredicto, el porcentaje de llegada en los dos escenarios, la fuente del tiempo y los avisos. Un punto puede llevar nombre: `"43.2627,-2.9349,Bilbao"`. `--por` añade un punto intermedio de la ida (repetible, **hasta 2 veces**; con 3 da error antes de pedir nada): van en el orden en que se escriben, valen con y sin `--vuelta`, y la vuelta no pasa por ellos. `--planificar` añade el plan de paradas de carga de cada trayecto (con los mismos textos que la página) y `--pago` elige cómo pagas (por defecto, `toyota_go`; solo vale con `--planificar`). Con `--tramos` vuelca cada tramo con la meteo usada, para compararlo con otras implementaciones. Las horas son de Madrid.
 
 Para ver la página en local, sirve la carpeta con cualquier servidor estático (los módulos ES no funcionan desde `file://`):
 
@@ -127,6 +138,6 @@ y abre `http://localhost:8000/`.
 
 - `index.html`, `css/app.css`, `js/app.js`: la página.
 - `js/formulario.js`: guardado y lectura del último formulario (sin DOM). `js/calculo.js`: calcula un viaje (usado por la página y la línea de órdenes). `js/vista.js`: textos y cifras de pantalla. `js/grafico.js`: el gráfico.
-- `js/motor.js`, `js/veredicto.js`: la física y el veredicto. `js/ruta.js`, `js/meteo.js`, `js/lugares.js`, `js/mapa.js`: los servicios y el mapa.
-- `datos/vehiculo.json`: parámetros del coche. `docs/CONTRATO.md`: formas de datos compartidas entre módulos.
+- `js/motor.js`, `js/veredicto.js`: la física y el veredicto. `js/carga.js`: el plan de paradas (puro, sin DOM ni red). `js/ruta.js`, `js/meteo.js`, `js/lugares.js`, `js/mapa.js`: los servicios y el mapa.
+- `datos/vehiculo.json`: parámetros del coche. `datos/cargadores.json`, `datos/curva_carga.json`: cargadores de la ruta Bilbao-Madrid y curva de carga. `docs/CONTRATO.md`: formas de datos compartidas entre módulos.
 - `tests/`: pruebas; `tests/grabadas/` y `tests/casos/`: respuestas reales grabadas y casos congelados.

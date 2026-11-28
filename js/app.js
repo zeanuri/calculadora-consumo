@@ -2,17 +2,18 @@
 // El cálculo está en calculo.js y los textos en vista.js; aquí solo hay DOM.
 // Privacidad: Photon solo mientras se escribe (con pausa y cancelación), Nominatim solo con «Buscar» o Intro y con
 // «Ver su dirección»; marcar o arrastrar la chincheta no llama a ningún buscador.
-import { PREFIJO } from "./contrato.js";
+import { PREFIJO, PAGOS, PAGO_DEFECTO } from "./contrato.js";
 import { parametros, CRUCERO_SIN_MARGEN } from "./motor.js";
 import { instanteMadrid, partesMadrid } from "./meteo.js";
-import { calcularViaje } from "./calculo.js";
+import { calcularViaje, cargarDatosCarga, planificarViaje, cambiarParadaViaje, alternativasViaje } from "./calculo.js";
 import { sugerir, buscar, describir, favoritos, filtrarFavoritos } from "./lugares.js";
 import { crearMapa, mostrarRuta } from "./mapa.js";
 import { MAX_POR } from "./ruta.js";
-import { guardadoDeFormulario, leerGuardado, puntosPorDelFormulario } from "./formulario.js";
+import { guardadoDeFormulario, leerGuardado, puntosPorDelFormulario, indiceHuecoPor, lugarDeFavorito, nombreDeFavorito } from "./formulario.js";
 import { graficoSvg } from "./grafico.js";
 import {
   textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, leerNumero, numero, NOMBRE_TRAYECTO,
+  tituloTrayecto, textosPlan, textoAlternativa, PAGOS_TEXTO, NOTA_PLAN,
 } from "./vista.js";
 
 const CLAVE_FORMULARIO = `${PREFIJO}formulario:v1`;
@@ -70,7 +71,7 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
   let textoElegido = "";
   let mapa = null;
   let guardado = false;      // el punto actual ya es un favorito
-  let claveFav = "";         // para no pisar lo que el usuario teclea en «Nombre del favorito»
+  let poniendoNombre = false; // el campo «Nombre del favorito» está desplegado
   let pausa = null;
   let abortar = null;
   let opciones = [];
@@ -93,18 +94,21 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
   const caja = h("div", { class: "mapa-caja", role: "group", "aria-label": `Mapa del ${corta}` });
   const notaMapa = h("p", { class: "ayuda" }, "Pulsa en el mapa para marcar el punto, o arrastra la chincheta para afinar (portal, garaje, aparcamiento).");
   const bloqueMapa = h("div", { class: "lugar-mapa", hidden: true }, notaMapa, caja);
-  const nombreFav = h("input", { id: `${id}-nombre-fav`, type: "text", placeholder: "Un nombre tuyo", maxlength: "80" });
-  const botonFav = h("button", { type: "button", class: "boton", onclick: () => guardarFavorito() }, "Guardar como favorito");
-  const bloqueFav = h("div", { class: "lugar-fav", hidden: true },
-    h("div", { class: "campo" }, h("label", { for: `${id}-nombre-fav` }, "Nombre del favorito"), nombreFav), botonFav);
+  const nombreFav = h("input", { id: `${id}-nombre-fav`, type: "text", placeholder: "Por ejemplo: Casa, CEE", maxlength: "80", autocomplete: "off" });
+  const botonPedirNombre = h("button", { type: "button", class: "boton boton-fav", hidden: true, "aria-expanded": "false", "aria-controls": `${id}-bloque-fav`, onclick: () => pedirNombre() }, "★ Guardar como favorito");
+  const bloqueFav = h("div", { id: `${id}-bloque-fav`, class: "lugar-fav", hidden: true },
+    h("div", { class: "campo" }, h("label", { for: `${id}-nombre-fav` }, "Nombre del favorito"), nombreFav),
+    h("div", { class: "lugar-fav-botones" },
+      h("button", { type: "button", class: "boton", onclick: () => guardarFavorito() }, "Guardar"),
+      h("button", { type: "button", class: "boton", onclick: () => cancelarNombre() }, "Cancelar")));
 
   const rotulo = h("label", { for: id }, etiqueta);
   const raiz = h("div", { class: "lugar" },
     rotulo,
     h("div", { class: "lugar-fila" }, h("div", { class: "combo" }, input, lista), botonBuscar),
-    ayuda, estado, elegido,
+    ayuda, estado, elegido, botonPedirNombre, bloqueFav,
     h("div", { class: "lugar-acciones" }, botonMapa, botonDireccion),
-    bloqueMapa, bloqueFav);
+    bloqueMapa);
 
   // ---- estado visible
   function decir(texto, error = false) {
@@ -116,18 +120,17 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
     elegido.hidden = !lugar;
     elegido.replaceChildren();
     if (lugar) {
-      elegido.append(`✓ ${lugar.nombre}`);
+      elegido.append(`${guardado ? "★" : "✓"} ${lugar.nombre}`);
       if (lugar.detalle) elegido.append(h("small", {}, lugar.detalle));
       else if (lugar.origen === "mapa") elegido.append(h("small", {}, `${lugar.lat.toFixed(5)}, ${lugar.lon.toFixed(5)}`));
     }
     botonDireccion.hidden = !(lugar && lugar.origen === "mapa" && !lugar.detalle);
-    bloqueFav.hidden = !lugar || lugar.origen === "favorito" || guardado;
+    // «★ Guardar como favorito» justo bajo el lugar elegido, salvo que ya sea un favorito; al pulsarlo se despliega el nombre
+    const guardable = Boolean(lugar) && !guardado;
+    botonPedirNombre.hidden = !guardable || poniendoNombre;
+    botonPedirNombre.setAttribute("aria-expanded", String(guardable && poniendoNombre));
+    bloqueFav.hidden = !guardable || !poniendoNombre;
     botonMapa.textContent = bloqueMapa.hidden ? (lugar ? "Ver y ajustar en el mapa" : "Marcar en el mapa") : "Ocultar el mapa";
-    const k = lugar ? `${lugar.lat},${lugar.lon},${lugar.nombre}` : "";
-    if (k !== claveFav) {
-      claveFav = k;
-      nombreFav.value = lugar && lugar.origen !== "mapa" ? lugar.nombre : "";
-    }
   }
 
   // ---- lista de sugerencias
@@ -219,6 +222,7 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
     abortar?.abort();
     lugar = { nombre: l.nombre, detalle: l.detalle ?? "", lat: l.lat, lon: l.lon, origen };
     guardado = origen === "favorito";
+    poniendoNombre = false;
     textoElegido = lugar.nombre;
     input.value = textoElegido;
     abrirLista(false);
@@ -232,6 +236,7 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
   function limpiarElegido() {
     lugar = null;
     guardado = false;
+    poniendoNombre = false;
     textoElegido = "";
     mapa?.quitar();
     refrescar();
@@ -256,6 +261,7 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
   function moverChincheta({ lat, lon }) {
     lugar = { nombre: nombreDelMapa, detalle: "", lat, lon, origen: "mapa" };
     guardado = false;
+    poniendoNombre = false;
     textoElegido = lugar.nombre;
     input.value = textoElegido;
     abrirLista(false);
@@ -282,20 +288,33 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
     }
   }
 
+  function pedirNombre() {
+    if (!lugar) return;
+    poniendoNombre = true;
+    nombreFav.value = "";   // vacío: si se guarda así, el nombre es el del sitio
+    refrescar();
+    nombreFav.focus();
+  }
+  function cancelarNombre() {
+    poniendoNombre = false;
+    refrescar();
+    botonPedirNombre.focus();
+  }
   function guardarFavorito() {
     if (!lugar) return;
-    const nombre = nombreFav.value.trim();
-    if (!nombre) { decir("Ponle un nombre al favorito.", true); nombreFav.focus(); return; }
+    const nombre = nombreDeFavorito(nombreFav.value, lugar);
     try {
       favoritos.guardar({ nombre, detalle: lugar.detalle, lat: lugar.lat, lon: lugar.lon });
     } catch (e) {
       decir(e.mensaje ?? "No se ha podido guardar el favorito.", true);
+      nombreFav.focus();
       return;
     }
     lugar.nombre = nombre;
     textoElegido = nombre;
     input.value = nombre;
     guardado = true;
+    poniendoNombre = false;
     refrescar();
     decir(`★ Guardado como favorito: ${nombre}.`);
     alCambiar();
@@ -305,6 +324,7 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
   // ---- teclado y foco
   nombreFav.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); guardarFavorito(); } // Intro aquí guarda el favorito, no envía el formulario
+    else if (e.key === "Escape") { e.preventDefault(); cancelarNombre(); }
   });
   input.addEventListener("input", () => {
     if (lugar && input.value !== textoElegido) limpiarElegido();
@@ -345,10 +365,14 @@ function crearLugar({ clave, etiqueta, corta = etiqueta.toLowerCase(), ejemplo, 
       if (!l) return;
       lugar = { nombre: l.nombre, detalle: l.detalle ?? "", lat: l.lat, lon: l.lon, origen: l.origen ?? "busqueda" };
       guardado = lugar.origen === "favorito";
+      poniendoNombre = false;
       textoElegido = lugar.nombre;
       input.value = textoElegido;
       refrescar();
     },
+    // Fija un lugar desde fuera (p. ej. un favorito del diálogo «Mis favoritos»): igual que elegirlo en las sugerencias del campo
+    fijar(l, origen = "favorito") { elegir(l, origen); },
+    lleno: () => lugar !== null,
     // Cambia el rótulo y el número del marcador (al quitar el primero de dos puntos, el segundo pasa a ser el 1)
     rotular(nuevaEtiqueta, nuevaCorta, nuevaMarca) {
       rotulo.textContent = nuevaEtiqueta;
@@ -403,9 +427,6 @@ function tarjeta(t, minimo) {
       h("p", { class: "t-palancas-titulo" }, "Para llegar con más margen"),
       h("ul", { class: "t-palancas" }, x.palancas.map((p) => h("li", {}, p))),
     ] : null,
-    x.veredicto !== "sin_carga" ? h("div", { class: "t-plan" },
-      h("button", { type: "button", class: "boton-oscuro", disabled: true }, "Planificar la carga"),
-      h("small", {}, "(parte 2, próximamente)")) : null,
     h("p", { class: "t-fuente" }, x.fuente));
 }
 
@@ -443,7 +464,136 @@ async function iniciar() {
   let ultimaEntrada = null;
   let viajeActual = null;
   let observador = null;
-  let mapaResultado = null;   // mapa de la ruta de la ida (solo si pasa por puntos intermedios)
+  let mapaResultado = null;   // mapa de la ruta de la ida (con puntos intermedios, o al abrir el plan de carga)
+
+  // ---- plan de carga (parte 2): botón, panel, «Cómo pagas», paradas con «Cambiar». Se crea aquí arriba porque el selector
+  // «Cómo pagas» se guarda y se restaura con el formulario.
+  const selectPago = h("select", { id: "pago", "aria-describedby": "ayuda-pago" },
+    PAGOS.map((p) => h("option", { value: p }, PAGOS_TEXTO[p])));
+  selectPago.value = PAGO_DEFECTO;
+  const contenidoPlan = h("div", { class: "plan-contenido" });
+  const panelPlan = h("div", { id: "panel-plan", class: "plan-panel", hidden: true },
+    h("div", { class: "campo campo-pago" },
+      h("label", { for: "pago" }, "Cómo pagas"), selectPago,
+      h("p", { class: "ayuda", id: "ayuda-pago" }, "Con cada forma solo valen los cargadores con precio para ella.")),
+    contenidoPlan,
+    h("p", { class: "ayuda nota-plan" }, NOTA_PLAN));
+  const botonPlan = h("button", { type: "button", class: "boton-oscuro", "aria-expanded": "false", "aria-controls": "panel-plan", onclick: () => alternarPlan() }, "Planificar la carga");
+  const zonaPlan = h("section", { class: "plan", "aria-label": "Planificar la carga" }, botonPlan, panelPlan);
+  let estadoPlan = null;      // { pago, ida, vuelta } de planificarViaje
+  let datosCarga = null;      // promesa de { cargadores, curva }
+  let mapaIdaActual = null;   // el mapa de la ida del resultado actual (o null si no lo hay)
+
+  function reiniciarPlan() {
+    estadoPlan = null;
+    panelPlan.hidden = true;
+    botonPlan.textContent = "Planificar la carga";
+    botonPlan.setAttribute("aria-expanded", "false");
+    contenidoPlan.replaceChildren();
+  }
+
+  const leerJson = async (ruta) => {
+    const r = await fetch(ruta);
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  };
+  async function datosDelPlan() {
+    datosCarga ??= cargarDatosCarga(leerJson).catch((e) => { datosCarga = null; throw e; });
+    return { ...(await datosCarga), P };
+  }
+
+  async function alternarPlan() {
+    if (!panelPlan.hidden) { reiniciarPlan(); dibujarMapaIda(); return; }
+    panelPlan.hidden = false;
+    botonPlan.textContent = "Ocultar la planificación";
+    botonPlan.setAttribute("aria-expanded", "true");
+    await calcularPlan();
+  }
+
+  async function calcularPlan() {
+    const viaje = viajeActual;
+    if (!viaje) return;
+    contenidoPlan.replaceChildren(h("p", { class: "ayuda" }, "Calculando las paradas…"));
+    try {
+      const datos = await datosDelPlan();
+      if (viaje !== viajeActual || panelPlan.hidden) return;
+      estadoPlan = planificarViaje(viaje, datos, { pago: selectPago.value });
+      pintarPlan();
+    } catch (e) {
+      if (viaje !== viajeActual) return;
+      estadoPlan = null;
+      contenidoPlan.replaceChildren(h("p", { class: "plan-mensaje", role: "alert" }, e?.mensaje ?? "No se ha podido planificar la carga."),
+        h("button", { type: "button", class: "boton", onclick: () => calcularPlan() }, "Reintentar"));
+    }
+  }
+
+  async function cambiarDe(t, i, idNuevo) {
+    const nuevo = cambiarParadaViaje(viajeActual, estadoPlan, t.id, i, idNuevo, await datosDelPlan());
+    if (!nuevo) return;
+    estadoPlan = nuevo;
+    pintarPlan();
+    $(`#cambiar-${t.id}-${i}`)?.focus();
+  }
+
+  async function alternar(t, i, boton, caja) {
+    const abierta = boton.getAttribute("aria-expanded") === "true";
+    boton.setAttribute("aria-expanded", String(!abierta));
+    caja.hidden = abierta;
+    if (abierta || caja.dataset.listo) return;
+    caja.dataset.listo = "1";
+    const alts = alternativasViaje(viajeActual, estadoPlan, t.id, i, await datosDelPlan());
+    caja.replaceChildren(...(alts.length
+      ? [h("p", { class: "ayuda" }, "Otro cargador para esta parada:"),
+        h("ul", { class: "alternativas" }, alts.map((a) => h("li", {}, h("button", { type: "button", class: "alternativa", onclick: () => cambiarDe(t, i, a.id) }, textoAlternativa(a)))))]
+      : [h("p", { class: "ayuda" }, "No hay otro cargador de la lista que sirva para esta parada.")]));
+  }
+
+  function pintarPlan() {
+    if (!estadoPlan || !viajeActual) return;
+    contenidoPlan.replaceChildren(...viajeActual.trayectos.map((t) => {
+      const x = textosPlan(estadoPlan[t.id], { pago: estadoPlan.pago, id: t.id, kmTotal: t.km });
+      return h("section", { class: "plan-trayecto", "aria-label": tituloTrayecto(t) },
+        h("h4", {}, tituloTrayecto(t)),
+        x.mensaje ? h("p", { class: "plan-mensaje" }, x.mensaje) : null,
+        x.vacio ? h("p", { class: "plan-vacio" }, x.vacio) : null,
+        x.paradas.length ? h("ol", { class: "paradas" }, x.paradas.map((p, i) => {
+          const caja = h("div", { class: "alternativas-caja", id: `alt-${t.id}-${i}`, hidden: true });
+          const boton = h("button", {
+            type: "button", class: "boton", id: `cambiar-${t.id}-${i}`, "aria-expanded": "false", "aria-controls": `alt-${t.id}-${i}`,
+            onclick: () => alternar(t, i, boton, caja),
+          }, "Cambiar");
+          return h("li", { class: "parada" },
+            h("div", { class: "parada-fila" },
+              h("p", { class: "parada-texto" }, p.prefijo, h("strong", {}, p.nombre), ` (${p.operador}) · ${p.detalle}`), boton),
+            caja);
+        })) : null,
+        x.totales ? h("p", { class: "plan-totales" }, x.totales) : null);
+    }));
+    dibujarMapaIda();
+  }
+
+  // Marcadores P1, P2… de las paradas de la ida sobre el mapa de la ruta de la ida (se crea aquí si no había puntos intermedios)
+  function dibujarMapaIda() {
+    const ida = viajeActual?.trayectos[0];
+    if (!ida) return;
+    const paradas = estadoPlan?.ida?.paradas ?? [];
+    if (!mapaResultado) {
+      if (!paradas.length) return;
+      mapaIdaActual = mapaDeLaIda(ida, { siempre: true });
+      zonaPlan.after(mapaIdaActual.elemento);
+      try { mapaResultado = crearMapa(mapaIdaActual.caja); } catch (e) {
+        console.error(e);
+        mapaIdaActual.caja.replaceChildren(h("p", { class: "ayuda" }, "No se ha podido dibujar el mapa."));
+        return;
+      }
+    }
+    const marcas = paradas.map((p, i) => ({ lat: p.cargador.lat, lon: p.cargador.lon, texto: `P${i + 1}`, titulo: p.cargador.nombre, clase: "parada" }));
+    try {
+      mostrarRuta(mapaResultado, ida.puntos, { marcadores: [...mapaIdaActual.marcas, ...marcas] });
+      requestAnimationFrame(() => mapaResultado?.mapa.invalidateSize());
+    } catch (e) { console.error(e); }
+    mapaIdaActual.leyenda.textContent = [...mapaIdaActual.marcas, ...marcas].map((m) => `${m.texto} ${m.titulo}`).join(" · ");
+  }
 
   // ---- lugares
   let guardarPendiente = null;
@@ -526,11 +676,12 @@ async function iniciar() {
   }
 
   // ---- formulario: valores por defecto y guardado
-  const campos = ["bateria", "modo", "crucero", "ocupantes", "equipaje", "minimo", "factor", "salida-fecha", "salida-hora", "vuelta-fecha", "vuelta-hora"];
-  // «modo» es un grupo de radios: su valor es el del marcado
-  const val = (id) => (id === "modo" ? formulario.querySelector('input[name="modo"]:checked')?.value ?? "normal" : $(`#${id}`).value);
+  const campos = ["bateria", "modo", "crucero", "ocupantes", "equipaje", "minimo", "factor", "pago", "salida-fecha", "salida-hora", "vuelta-fecha", "vuelta-hora"];
+  // «modo» es un grupo de radios: su valor es el del marcado. «pago» («Cómo pagas») es el selector del panel del plan de carga:
+  // vive fuera del formulario y no siempre está en el documento, así que se lee y se pone por su referencia.
+  const val = (id) => (id === "modo" ? formulario.querySelector('input[name="modo"]:checked')?.value ?? "normal" : id === "pago" ? selectPago.value : $(`#${id}`).value);
   const poner = (id, v) => {
-    if (id === "modo") { const r = $(`#modo-${v}`); if (r) r.checked = true; } else $(`#${id}`).value = v;
+    if (id === "modo") { const r = $(`#modo-${v}`); if (r) r.checked = true; } else if (id === "pago") selectPago.value = v; else $(`#${id}`).value = v;
   };
 
   const minFecha = hoy();
@@ -598,6 +749,8 @@ async function iniciar() {
   formulario.addEventListener("input", () => { programarGuardado(); actualizarModo(); });
   formulario.addEventListener("change", () => { actualizarModo(); guardarFormulario(); });
   for (const id of ["ocupantes", "equipaje"]) $(`#${id}`).addEventListener("input", actualizarPeso);
+  // Cambiar la forma de pago se guarda con el formulario y recalcula el plan desde cero (las paradas cambiadas a mano no valen con otro pago)
+  selectPago.addEventListener("change", () => { guardarFormulario(); if (!panelPlan.hidden && viajeActual) calcularPlan(); });
   for (const r of formulario.querySelectorAll('input[name="trayecto"]')) r.addEventListener("change", () => { actualizarTrayecto(); guardarFormulario(); });
 
   // ---- errores del formulario y estados
@@ -692,23 +845,23 @@ async function iniciar() {
   function soltarMapaResultado() {
     try { mapaResultado?.destruir(); } catch { /* ya no está */ }
     mapaResultado = null;
+    mapaIdaActual = null;
   }
 
-  // Ruta de la ida con sus puntos: A (origen), 1 y 2 (pasando por) y B (destino)
-  function mapaDeLaIda(ida) {
-    if (!ida?.por?.length) return null;
+  // Ruta de la ida con sus puntos: A (origen), 1 y 2 (pasando por) y B (destino). Sin puntos intermedios solo se dibuja
+  // (`siempre`) al abrir el plan de carga, para marcar las paradas.
+  function mapaDeLaIda(ida, { siempre = false } = {}) {
+    if (!siempre && !ida?.por?.length) return null;
     const marcas = [
       { lat: ida.de.lat, lon: ida.de.lon, texto: "A", titulo: ida.de.nombre },
-      ...ida.por.map((p, i) => ({ lat: p.lat, lon: p.lon, texto: String(i + 1), titulo: p.nombre })),
+      ...(ida.por ?? []).map((p, i) => ({ lat: p.lat, lon: p.lon, texto: String(i + 1), titulo: p.nombre })),
       { lat: ida.a.lat, lon: ida.a.lon, texto: "B", titulo: ida.a.nombre },
     ];
     const caja = h("div", { id: "mapa-ruta-caja", class: "mapa-caja", role: "group", "aria-label": "Mapa de la ruta de ida" });
+    const leyenda = h("p", { class: "ayuda" }, marcas.map((m) => `${m.texto} ${m.titulo}`).join(" · "));
     return {
-      marcas, caja,
-      elemento: h("figure", { class: "mapa-ruta" },
-        h("figcaption", {}, h("h3", {}, "Ruta de la ida"),
-          h("p", { class: "ayuda" }, marcas.map((m) => `${m.texto} ${m.titulo}`).join(" · "))),
-        caja),
+      marcas, caja, leyenda,
+      elemento: h("figure", { class: "mapa-ruta" }, h("figcaption", {}, h("h3", {}, "Ruta de la ida"), leyenda), caja),
     };
   }
 
@@ -716,11 +869,15 @@ async function iniciar() {
     viajeActual = viaje;
     observador?.disconnect();
     soltarMapaResultado();
+    reiniciarPlan();
     const minimo = viaje.entrada.minimo;
     const mapaIda = mapaDeLaIda(viaje.trayectos[0]);
+    mapaIdaActual = mapaIda;
     // replaceChildren convierte null y undefined en texto («null»): lo que no hay (avisos, mapa) se quita antes
     contenido.replaceChildren(...[
       h("div", { class: "tarjetas" }, viaje.trayectos.map((t) => tarjeta(t, minimo))),
+      // «Planificar la carga» solo si algún trayecto tiene la carga recomendada o necesaria
+      viaje.trayectos.some((t) => t.evaluacion.veredicto !== "sin_carga") ? zonaPlan : null,
       listaAvisos(viaje),
       mapaIda?.elemento,
       h("figure", { class: "grafico" },
@@ -801,16 +958,47 @@ async function iniciar() {
   let borrando = null;
   function decirFav(texto, error = false) { estadoFav.textContent = texto; estadoFav.classList.toggle("error", error); }
 
+  // Usar un favorito: «Usar como origen», «Usar como destino» y «Pasando por» (el primer punto intermedio libre; si no hay hueco, desactivado)
+  let abierto = null;   // id del favorito con sus botones de uso desplegados
+  function usarFavorito(f, como) {
+    const l = lugarDeFavorito(f);
+    let selector;
+    if (como === "origen") selector = origen;
+    else if (como === "destino") selector = destino;
+    else {
+      const i = indiceHuecoPor(camposPor.map((c) => c.lugar.obtener()));
+      if (i < 0) return;
+      selector = (camposPor[i] ?? anadirPor()).lugar;
+    }
+    selector.fijar(l);
+    abierto = null;
+    dialogo.close();
+    guardarFormulario();
+    selector.raiz.scrollIntoView({ block: "nearest" });
+  }
+
   function pintarFavoritos() {
     const todos = favoritos.listar();
     $("#sin-favoritos").hidden = todos.length > 0;
+    const hayHueco = indiceHuecoPor(camposPor.map((c) => c.lugar.obtener())) >= 0;
     listaFav.replaceChildren(...todos.map((f) => {
       const li = h("li", {});
-      const texto = h("div", { class: "fav-texto" }, h("span", { class: "fav-nombre" }, `★ ${f.nombre}`), f.detalle ? h("span", { class: "fav-detalle" }, f.detalle) : null);
+      const desplegado = abierto === f.id;
+      const texto = h("button", {
+        type: "button", class: "fav-texto", "aria-expanded": String(desplegado), "aria-controls": `fav-usos-${f.id}`,
+        onclick: () => { abierto = desplegado ? null : f.id; pintarFavoritos(); },
+      }, h("span", { class: "fav-nombre" }, `★ ${f.nombre}`), f.detalle ? h("span", { class: "fav-detalle" }, f.detalle) : null);
       const botones = h("div", { class: "fav-botones" },
         h("button", { type: "button", class: "enlace-boton", onclick: () => renombrar(li, f) }, "Renombrar"),
         h("button", { type: "button", class: "enlace-boton peligro", onclick: (ev) => borrar(ev.currentTarget, f) }, borrando === f.id ? "Confirmar borrado" : "Borrar"));
       li.append(texto, botones);
+      if (desplegado) {
+        li.append(h("div", { class: "fav-usos", id: `fav-usos-${f.id}` },
+          h("button", { type: "button", class: "boton", onclick: () => usarFavorito(f, "origen") }, "Usar como origen"),
+          h("button", { type: "button", class: "boton", onclick: () => usarFavorito(f, "destino") }, "Usar como destino"),
+          h("button", { type: "button", class: "boton", disabled: !hayHueco, onclick: () => usarFavorito(f, "por") }, "Pasando por"),
+          hayHueco ? null : h("p", { class: "ayuda" }, `Ya hay ${MAX_POR} puntos «Pasando por»: quita uno para usar este.`)));
+      }
       return li;
     }));
   }
@@ -844,7 +1032,7 @@ async function iniciar() {
     pintarFavoritos();
   }
 
-  $("#abrir-favoritos").addEventListener("click", () => { decirFav(""); borrando = null; pintarFavoritos(); dialogo.showModal(); });
+  $("#abrir-favoritos").addEventListener("click", () => { decirFav(""); borrando = null; abierto = null; pintarFavoritos(); dialogo.showModal(); });
   $("#cerrar-favoritos").addEventListener("click", () => dialogo.close());
   dialogo.addEventListener("click", (ev) => { if (ev.target === dialogo) dialogo.close(); });
   document.addEventListener("favoritos-cambiados", pintarFavoritos);

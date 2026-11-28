@@ -15,6 +15,21 @@ export const ADVERSO = { dT: -5, dVientoKmh: 10 };
 // El «llegar con al menos» del usuario (minimo) se exige solo al llegar al destino.
 export const MARGEN_RUTA = 10;
 
+// Carga (parte 2, decisiones del usuario, 28-nov): ver docs/CONTRATO.md § Carga (parte 2)
+export const RADIO_CARGADOR_KM = 3;     // un cargador es candidato si está a ≤ 3 km en línea recta del centro de algún tramo
+export const POTENCIA_MIN_KW = 50; // usuario, 28-nov: nunca un cargador de menos de 50 kW (sin dato de potencia, fuera)
+export const RADIO_CARGA_DESTINO_KM = 10; // la carga en el destino (primera parada de la vuelta) admite cargadores a ≤ 10 km del destino
+export const FACTOR_DESVIO = 1.3;       // km de desvío = 2 × FACTOR_DESVIO × distancia en línea recta
+export const V_DESVIO_KMH = 40;         // velocidad del desvío
+export const MIN_POR_PARADA = 5;        // minutos fijos por parada (aparcar, enchufar, pagar)
+export const TOPE_CARGA = 80;           // no se carga por encima de este % (salvo que ningún plan quepa; entonces 100)
+export const EFICIENCIA_CARGA = 0.95;   // a la batería llega el 95 % de lo que entrega el cargador
+export const MAX_PARADAS = 8;           // tope de paradas que busca el planificador (no es decisión del usuario)
+
+// Formas de pago («Cómo pagas»): son las claves de `precios` de datos/cargadores.json. Por defecto, la tarjeta Toyota Go.
+export const PAGOS = ["toyota_go", "toyota_active", "toyota_activeplus", "zunder_app", "tesla_app"];
+export const PAGO_DEFECTO = "toyota_go";
+
 // Privacidad (decisión del usuario, 27-nov): ~100 m en los extremos
 export const DECIMALES_EXTREMOS = 3;
 export const DECIMALES_RUTA = 4;

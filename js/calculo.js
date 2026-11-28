@@ -6,7 +6,8 @@
 // Orden de las peticiones: ruta de ida → meteo de la ida → ruta de vuelta → meteo de la vuelta, UNA
 // DETRÁS DE OTRA (Valhalla público admite 1 petición por segundo). La vuelta es un trayecto propio
 // (destino → origen), no la ida al revés, y su meteo se pide con su propia hora.
-import { URL as SERVICIOS } from "./contrato.js";
+import { URL as SERVICIOS, PAGOS, PAGO_DEFECTO } from "./contrato.js";
+import { planificar, cambiarParada, alternativas } from "./carga.js";
 import { masa, MODOS } from "./motor.js";
 import { evaluarViaje } from "./veredicto.js";
 import { obtenerTrayecto as obtenerTrayectoReal, MAX_POR } from "./ruta.js";
@@ -204,4 +205,78 @@ export async function calcularViaje(entradaCruda, deps = {}) {
       + "La vuelta se calcula igualmente con la batería que queda de la ida.");
   }
   return { entrada, masaKg, trayectos, avisos };
+}
+
+// ---------------------------------------------------------------------------------------------- carga (parte 2)
+
+/**
+ * Carga los datos de las paradas: `leerJson(ruta)` devuelve el JSON de un fichero de datos/ (la página lo hace con `fetch`;
+ * la línea de órdenes, con `fs`). → { cargadores, curva }. Error para el usuario (servicio "datos") si falta o no sirve.
+ */
+export async function cargarDatosCarga(leerJson) {
+  try {
+    const [cargadores, curva] = await Promise.all([leerJson("datos/cargadores.json"), leerJson("datos/curva_carga.json")]);
+    if (!Array.isArray(cargadores) || !Array.isArray(curva?.puntos)) throw new Error("formato");
+    return { cargadores, curva };
+  } catch (err) {
+    throw new ErrorCalculo("No se han podido cargar los datos de los cargadores (datos/cargadores.json y datos/curva_carga.json). Recarga la página.", "datos", err);
+  }
+}
+
+const comprobarPago = (pago) => {
+  if (!PAGOS.includes(pago)) throw new ErrorCalculo(`Cómo pagas: «${pago}» no es ninguna de las formas de pago (${PAGOS.join(", ")}).`);
+  return pago;
+};
+
+// Argumentos de carga.js para un trayecto: la ida sale con su batería; la vuelta, con la que deja el plan de la ida
+function argumentosPlan(viaje, estado, id, datos) {
+  const t = viaje.trayectos.find((x) => x.id === id);
+  const soc0 = id === "ida" ? t.evaluacion.adverso.socNodo[0] : estado.ida.llegadaPct;
+  const args = { tramos: t.tramos, adverso: t.evaluacion.adverso, soc0, cargadores: datos.cargadores, curva: datos.curva, pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
+  // La vuelta, si no tiene plan con las reglas normales, empieza con una carga en el destino de la ida (= su origen)
+  if (id === "vuelta") {
+    const d = viaje.trayectos.find((x) => x.id === "ida")?.a;
+    if (Number.isFinite(d?.lat) && Number.isFinite(d?.lon)) args.cargaDestino = { lat: d.lat, lon: d.lon };
+  }
+  return args;
+}
+
+const sinIda = { paradas: [], llegadaPct: null, topeUsado: null, sinPlan: "ida" };
+const ids = (plan) => (plan?.paradas ?? []).map((p) => p.id);
+
+function planVuelta(viaje, estado, datos, previa) {
+  if (!viaje.trayectos.some((t) => t.id === "vuelta")) return null;
+  if (estado.ida.sinPlan) return sinIda;
+  return planificar({ ...argumentosPlan(viaje, estado, "vuelta", datos), preferir: ids(previa) });
+}
+
+/**
+ * Plan de carga de un viaje ya calculado, sin volver a pedir nada a los servicios: cada trayecto se planifica con el escenario
+ * adverso («con más frío y viento»). La vuelta sale con el % con el que acaba el plan de la ida; si la ida no tiene plan, la vuelta
+ * queda con sinPlan "ida". `datos` = { cargadores, curva, P }. `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
+ * → { pago, ida: plan, vuelta: plan | null } (forma del plan en carga.js).
+ */
+export function planificarViaje(viaje, datos, { pago = PAGO_DEFECTO, previo } = {}) {
+  comprobarPago(pago);
+  const estado = { pago, ida: null, vuelta: null };
+  estado.ida = planificar({ ...argumentosPlan(viaje, { pago, ida: null }, "ida", datos), preferir: ids(previo?.ida) });
+  estado.vuelta = planVuelta(viaje, estado, datos, previo?.vuelta);
+  return estado;
+}
+
+/** Cambia la parada `indice` del trayecto `id` ("ida" | "vuelta") por el cargador `idNuevo` y recalcula. Devuelve el estado nuevo, o null si no cumple las reglas. */
+export function cambiarParadaViaje(viaje, estado, id, indice, idNuevo, datos) {
+  const plan = cambiarParada(estado[id], indice, idNuevo, argumentosPlan(viaje, estado, id, datos));
+  if (!plan) return null;
+  const nuevo = { ...estado, [id]: plan };
+  // La vuelta depende de cómo acabe la ida: si cambia el % de llegada, se recalcula (con sus paradas si todavía valen)
+  if (id === "ida" && viaje.trayectos.length > 1 && !(Math.abs(plan.llegadaPct - estado.ida.llegadaPct) < 1e-9)) {
+    nuevo.vuelta = planVuelta(viaje, nuevo, datos, estado.vuelta);
+  }
+  return nuevo;
+}
+
+/** Cargadores que pueden sustituir a la parada `indice` del trayecto `id` dejando un plan válido (ver `alternativas` de carga.js). */
+export function alternativasViaje(viaje, estado, id, indice, datos) {
+  return alternativas(estado[id], indice, argumentosPlan(viaje, estado, id, datos));
 }

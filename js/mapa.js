@@ -116,7 +116,8 @@ const rutas = new WeakMap(); // mapa → capas dibujadas (polilínea y marcadore
 /**
  * Dibuja la ruta (lista de [lat, lon], como `puntos` de obtenerTrayecto) y encuadra el mapa en ella.
  * Sustituye la ruta anterior de ese mapa. `mapa` es lo que devuelve crearMapa (o un L.Map).
- * `marcadores`: [{ lat, lon, texto, titulo? }] que se dibujan encima (p. ej. A, 1, 2, B).
+ * `marcadores`: [{ lat, lon, texto, titulo?, clase? }] que se dibujan encima (p. ej. A, 1, 2, B, y P1, P2… con clase "parada" para
+ * las paradas de carga). Sin `clase`: un dígito es "intermedio" y lo demás, "extremo".
  * Con menos de 2 puntos solo borra la ruta anterior. Devuelve la polilínea o null.
  */
 export function mostrarRuta(mapa, puntos, { color = "#1D4ED8", marcadores = [] } = {}) {
@@ -128,7 +129,7 @@ export function mostrarRuta(mapa, puntos, { color = "#1D4ED8", marcadores = [] }
   if (!Array.isArray(puntos) || puntos.length < 2) return null;
   const linea = L.polyline(puntos, { color, weight: 5, opacity: 0.85, lineJoin: "round", interactive: false }).addTo(m);
   const marcas = marcadores.map((x) => L.marker([x.lat, x.lon], {
-    icon: iconoNumerado(L, x.texto, /^\d$/.test(String(x.texto)) ? "intermedio" : "extremo"),
+    icon: iconoNumerado(L, x.texto, x.clase ?? (/^\d$/.test(String(x.texto)) ? "intermedio" : "extremo")),
     title: x.titulo ?? "", keyboard: false,
   }).addTo(m));
   rutas.set(m, [linea, ...marcas]);

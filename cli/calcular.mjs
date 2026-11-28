@@ -4,6 +4,7 @@
 //   node cli/calcular.mjs --origen "43.263,-2.935" --destino "42.340,-3.704" --salida "2026-12-01 08:00"
 //        [--por "lat,lon[,nombre]"]... [--vuelta "2026-12-01 17:00"] [--soc 95] [--modo ahorro|normal|rapido | --crucero 120]
 //        [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] [--tramos fichero.json]
+//        [--planificar [--pago toyota_go|toyota_active|toyota_activeplus|zunder_app|tesla_app]]
 //
 // Imprime el resumen de cada trayecto. Con --tramos vuelca los tramos y la meteo usada en cada uno
 // (para compararlos con el prototipo de Python). Las horas son de Madrid. Un punto puede llevar un nombre
@@ -12,24 +13,29 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { calcularViaje } from "../js/calculo.js";
+import { calcularViaje, cargarDatosCarga, planificarViaje } from "../js/calculo.js";
+import { PAGOS, PAGO_DEFECTO } from "../js/contrato.js";
 import { parametros, MODOS } from "../js/motor.js";
 import { instanteMadrid } from "../js/meteo.js";
 import { MAX_POR } from "../js/ruta.js";
 import {
   textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, textoModo, numero, NB, NOTA_CONSUMO,
+  tituloTrayecto, textosPlan, nombrePago, NOTA_PLAN,
 } from "../js/vista.js";
 
 const AYUDA = `Uso: node cli/calcular.mjs --origen "lat,lon[,nombre]" --destino "lat,lon[,nombre]" --salida "AAAA-MM-DD HH:MM"
        [--por "lat,lon[,nombre]"] [--por "lat,lon[,nombre]"] [--vuelta "AAAA-MM-DD HH:MM"] [--soc 95]
        [--modo ahorro|normal|rapido] [--crucero 120] [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] [--tramos fichero.json]
+       [--planificar] [--pago ${PAGOS.join("|")}]
 Las horas son de Madrid. Sin --vuelta, solo ida. --por (hasta 2 veces): puntos intermedios de la ida, en ese orden;
 la vuelta va de destino a origen sin pasar por ellos.
 Velocidad: --modo ahorro (10 km/h por debajo del límite en autovía y carretera), normal (al límite; por defecto) o rapido
 (10 km/h POR ENCIMA del límite en autovía y carretera). --crucero N (km/h) es el modo personalizado y no se combina con otro --modo.
---minimo N (%): batería mínima al llegar al destino (por defecto 0). En el camino, la batería nunca baja del 10 % (margen en ruta).`;
+--minimo N (%): batería mínima al llegar al destino (por defecto 0). En el camino, la batería nunca baja del 10 % (margen en ruta).
+--planificar: añade el plan de paradas de carga de cada trayecto (con más frío y viento). --pago ${PAGOS.join("|")} (por defecto ${PAGO_DEFECTO})
+es cómo pagas: con cada forma solo valen los cargadores con precio para ella; solo vale con --planificar.`;
 
-const CLAVES = new Set(["origen", "destino", "por", "salida", "vuelta", "soc", "modo", "crucero", "ocupantes", "equipaje", "minimo", "factor", "tramos", "ayuda"]);
+const CLAVES = new Set(["origen", "destino", "por", "salida", "vuelta", "soc", "modo", "crucero", "ocupantes", "equipaje", "minimo", "factor", "tramos", "planificar", "pago", "ayuda"]);
 
 export function leerArgumentos(argv) {
   const a = {};
@@ -37,6 +43,7 @@ export function leerArgumentos(argv) {
     const m = /^--([a-z]+)$/.exec(argv[i]);
     if (!m || !CLAVES.has(m[1])) throw new Error(`Opción desconocida: ${argv[i]}`);
     if (m[1] === "ayuda") { a.ayuda = true; continue; }
+    if (m[1] === "planificar") { a.planificar = true; continue; }
     if (i + 1 >= argv.length) throw new Error(`Falta el valor de --${m[1]}`);
     if (m[1] === "por") {
       a.por ??= [];
@@ -94,6 +101,14 @@ export function modoDeArgumentos(a) {
   return { modo: modo ?? "normal", crucero: null };
 }
 
+/** Forma de pago de los argumentos (por defecto, la tarjeta Toyota Go); solo vale con --planificar. */
+export function pagoDeArgumentos(a) {
+  if (a.pago !== undefined && !a.planificar) throw new Error("--pago solo vale con --planificar");
+  const pago = (a.pago ?? PAGO_DEFECTO).toLowerCase();
+  if (!PAGOS.includes(pago)) throw new Error(`--pago: «${a.pago}» no es ninguno de ${PAGOS.join(", ")}`);
+  return pago;
+}
+
 /** De los argumentos ya leídos a la entrada de calcularViaje (sin red). */
 export function entradaDeArgumentos(a) {
   return {
@@ -112,11 +127,29 @@ export function entradaDeArgumentos(a) {
   };
 }
 
+function imprimirPlan(viaje, estado) {
+  console.log(`
+Planificar la carga · Cómo pagas: ${nombrePago(estado.pago)}`);
+  for (const t of viaje.trayectos) {
+    const plan = estado[t.id];
+    const x = textosPlan(plan, { pago: estado.pago, id: t.id, kmTotal: t.km });
+    console.log(`
+${sn(tituloTrayecto(t))}`);
+    if (x.mensaje) console.log(`  ${sn(x.mensaje)}`);
+    if (x.vacio) console.log(`  ${sn(x.vacio)}`);
+    x.paradas.forEach((p, i) => console.log(`  ${i + 1}. ${sn(p.texto)}`));
+    if (x.totales) console.log(`  ${sn(x.totales)}`);
+  }
+  console.log(`
+${NOTA_PLAN}`);
+}
+
 async function principal() {
   const a = leerArgumentos(process.argv.slice(2));
   if (a.ayuda) { console.log(AYUDA); return 0; }
   for (const k of ["origen", "destino", "salida"]) if (!a[k]) throw new Error(`Falta --${k}\n${AYUDA}`);
 
+  const pago = pagoDeArgumentos(a);
   const aqui = dirname(fileURLToPath(import.meta.url));
   const P = parametros(JSON.parse(readFileSync(join(aqui, "..", "datos", "vehiculo.json"), "utf8")));
   const entrada = entradaDeArgumentos(a);
@@ -153,6 +186,11 @@ async function principal() {
   for (const f of tabla.filas) console.log(`  ${f.etiqueta}: ${f.celdas.map((x) => sn(x.texto)).join("  |  ")}`);
   console.log(`  (${NOTA_CONSUMO})`);
   console.log(`\n${definicionVeredicto().map(sn).join("\n")}`);
+
+  if (a.planificar) {
+    const datos = await cargarDatosCarga(async (ruta) => JSON.parse(readFileSync(join(aqui, "..", ruta), "utf8")));
+    imprimirPlan(viaje, planificarViaje(viaje, { ...datos, P }, { pago }));
+  }
 
   if (a.tramos) {
     volcarTramos(a.tramos, viaje);

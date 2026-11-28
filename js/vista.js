@@ -5,7 +5,7 @@
 //  · lo que queda al llegar se redondea hacia ABAJO («Llegas con 38 %» si hay 38,9);
 //  · lo que hace falta (salir con N %, hueco) hacia ARRIBA, y un hueco mayor que 0 nunca sale «0 %».
 // «Llegar» = al llegar no bajar del mínimo del usuario y, en ningún punto, no bajar del margen en ruta (MARGEN_RUTA).
-import { ADVERSO, MARGEN_RUTA } from "./contrato.js";
+import { ADVERSO, MARGEN_RUTA, RADIO_CARGA_DESTINO_KM } from "./contrato.js";
 import { cruceSoc } from "./motor.js";
 import { falta, llega as llegaEscenario } from "./veredicto.js";
 import { partesMadrid } from "./meteo.js";
@@ -318,4 +318,99 @@ export function descripcionGrafico(trayectos, { minimo = 0 } = {}) {
     return `${nombre}: ${sale} y no llega: la batería baja del ${pct(MARGEN_RUTA)}${causa.km !== null ? ` en el km ${numero(causa.km)} de ${numero(t.km)}` : ""}`;
   });
   return `Batería a lo largo del viaje. ${partes.join(". ")}.`;
+}
+
+// ------------------------------------------------------------------------------------------------ plan de carga (parte 2)
+
+/** Forma de pago → rótulo (el selector «Cómo pagas»). Las claves son las de `precios` en datos/cargadores.json. */
+export const PAGOS_TEXTO = {
+  toyota_go: "Tarjeta Toyota Go",
+  toyota_active: "Tarjeta Toyota Active",
+  toyota_activeplus: "Tarjeta Toyota Active+",
+  zunder_app: "App de Zunder",
+  tesla_app: "App de Tesla",
+};
+export const nombrePago = (pago) => PAGOS_TEXTO[pago] ?? String(pago);
+
+export const NOTA_PLAN = "Calculado con más frío y viento.";
+export const MENSAJE_SIN_PLAN = "Con los cargadores de la lista no se puede hacer este trayecto.";
+export const MENSAJE_SIN_CARGADORES = "No hay cargadores de la lista en esta ruta (de momento, solo Bilbao-Madrid).";
+export const PREFIJO_DESTINO = "Carga en el destino, antes de volver: ";
+export const MENSAJE_SIN_CARGADORES_DESTINO = `No hay cargadores de la lista a menos de ${RADIO_CARGA_DESTINO_KM} km del destino.`;
+export const MENSAJE_SIN_IDA = "La vuelta sale de donde acaba la ida: sin plan para la ida, no se puede planificar la vuelta.";
+
+/** «0,57 €/kWh». */
+export const eurosKwh = (x) => `${numero(x, 2)}${NB}€/kWh`;
+/** «28,50 €». */
+export const euros = (x) => `${numero(x, 2)}${NB}€`;
+
+const operador = (c) => String(c?.operador ?? "").replaceAll(" | ", " / ");
+/** «360 kW · 14 cargadores» (potencia del cargador y número de tomas de continua; lo que se sepa). */
+export function equipoCargador(c) {
+  const partes = [];
+  if (typeof c?.potenciaKw === "number") partes.push(`${numero(c.potenciaKw)}${NB}kW`);
+  if (typeof c?.tomasCc === "number") partes.push(`${numero(c.tomasCc)} ${c.tomasCc === 1 ? "cargador" : "cargadores"}`);
+  return partes.join(" · ");
+}
+const desvio = (x) => (Math.round(x) >= 1 ? `desvío ${km(Math.round(x))}` : "");
+
+/**
+ * Una parada del plan: { nombre, operador, detalle, texto }, p. ej.
+ * «Villagonzalo, El Alfoz (Zunder) · km 152 de 405 · llegas con 12 % · cargas hasta 64 % · 37 kWh · 19 min · 28,50 €»
+ * (con «· desvío 2 km» al final si lo hay). Las cifras: llegada hacia abajo, hasta dónde se carga hacia arriba, kWh los que
+ * entran en la batería. Por encima del 80 %: «cargas hasta el 92 %, más lenta por encima del 80 %».
+ */
+export function textoParada(p, kmTotal) {
+  const hasta = p.sobre80
+    ? `cargas hasta el ${pctArriba(p.salePct)}, más lenta por encima del 80${NB}%`
+    : `cargas hasta ${pctArriba(p.salePct)}`;
+  const comun = [`llegas con ${pctAbajo(p.llegaPct)}`, hasta, `${numero(p.kwhBateria)}${NB}kWh`, duracion(p.minutosCarga / 60), euros(p.euros)];
+  // La carga en el destino (primera parada de la vuelta) no tiene «km»: va antes de salir; el desvío, delante
+  const equipo = equipoCargador(p.cargador);
+  const partes = (p.enDestino ? [equipo, desvio(p.desvioKm), ...comun] : [equipo, `km ${numero(p.km)} de ${numero(kmTotal)}`, ...comun, desvio(p.desvioKm)]).filter(Boolean);
+  const nombre = p.cargador.nombre;
+  const op = operador(p.cargador);
+  const detalle = partes.join(" · ");
+  const prefijo = p.enDestino ? PREFIJO_DESTINO : "";
+  return { prefijo, nombre, operador: op, detalle, texto: `${prefijo}${nombre} (${op}) · ${detalle}` };
+}
+
+/** «2 paradas · viaje 4 h 35 min (cargando 38 min) · 52,40 €». */
+export function textoTotales(plan) {
+  const n = plan.paradas.length;
+  return `${n} ${n === 1 ? "parada" : "paradas"} · viaje ${duracion(plan.minutosTotal / 60)} (cargando ${duracion(plan.minutosCargar / 60)}) · ${euros(plan.euros)}`;
+}
+
+/** Línea de una alternativa a una parada: «Burgos, Arlanzón (Iberdrola / bp pulse) · km 150 · desvío 2 km · 0,61 €/kWh». */
+export function textoAlternativa(a) {
+  const d = desvio(a.desvioKm) || "sin desvío";
+  const partes = [equipoCargador(a.cargador), a.enDestino ? "en el destino" : `km ${numero(a.km)}`, d, eurosKwh(a.precio)].filter(Boolean);
+  return `${a.cargador.nombre} (${operador(a.cargador)}) · ${partes.join(" · ")}`;
+}
+
+/** Por qué un trayecto no tiene plan (`plan.sinPlan`), en una frase. `pago` = forma de pago elegida. */
+export function mensajeSinPlan(plan, { pago, id = "ida" } = {}) {
+  switch (plan.sinPlan) {
+    case "sin_cargadores": return MENSAJE_SIN_CARGADORES;
+    case "pago": return `Con «${nombrePago(pago)}» no hay ningún cargador de la lista en esta ruta.`;
+    case "ida": return MENSAJE_SIN_IDA;
+    default:
+      // La vuelta empieza con una carga en el destino si puede; si no hay ningún cargador cerca del destino, se dice
+      return plan.sinCargaDestino ? `${MENSAJE_SIN_PLAN} ${MENSAJE_SIN_CARGADORES_DESTINO}` : MENSAJE_SIN_PLAN;
+  }
+}
+
+/**
+ * Textos del plan de un trayecto: { mensaje, vacio, paradas: [{ nombre, operador, detalle, texto }], totales }.
+ *  · sin plan → `mensaje` (y nada más);
+ *  · sin paradas → `vacio` («Sin paradas: llegas con 34 %.»);
+ *  · si no, las paradas y los totales.
+ */
+export function textosPlan(plan, { pago, id = "ida", kmTotal } = {}) {
+  const o = { mensaje: null, vacio: null, paradas: [], totales: null };
+  if (plan.sinPlan) { o.mensaje = mensajeSinPlan(plan, { pago, id }); return o; }
+  if (!plan.paradas.length) { o.vacio = `Sin paradas: llegas con ${pctAbajo(plan.llegadaPct)}.`; return o; }
+  o.paradas = plan.paradas.map((p) => textoParada(p, kmTotal ?? plan.kmTotal));
+  o.totales = textoTotales(plan);
+  return o;
 }

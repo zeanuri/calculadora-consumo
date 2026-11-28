@@ -15,6 +15,7 @@ npm; corre en Node ≥ 24 (línea de órdenes y pruebas, `node --test`) y en el 
 | `js/ruta.js`                    | Valhalla, límites, altitud, tramos, caché de ruta           | T4    |
 | `js/meteo.js`                   | previsión, normales, meteo manual, hora de Madrid           | T5    |
 | `js/lugares.js` · `js/mapa.js`  | Photon, Nominatim, favoritos, mapa con chincheta            | T6    |
+| `js/carga.js` · `datos/cargadores.json` · `datos/curva_carga.json` | plan de paradas de carga (parte 2) y sus datos | parte 2 |
 | `index.html` · `js/app.js` · `js/grafico.js` · `css/app.css` | la página                       | T7    |
 | `cli/calcular.mjs`              | línea de órdenes en Node                                    | T7    |
 | `tests/*.test.mjs`              | pruebas de cada módulo, con su dueño                        | todas |
@@ -212,3 +213,74 @@ local («Bizkaia»).
 Open-Meteo con `timezone=Europe/Madrid` pone a toda la respuesta el desfase de hoy, no el de cada día:
 `meteo.js` pide `timeformat=unixtime`. La hora que teclea el usuario se convierte con
 `instanteMadrid()` de `meteo.js`. Los avisos de `meteo` se completan al simular: leerlos después.
+
+## Carga (parte 2)
+
+Decisiones del usuario (28-nov-2026). Constantes en `contrato.js`: `RADIO_CARGADOR_KM = 3`, `RADIO_CARGA_DESTINO_KM = 10`, `FACTOR_DESVIO = 1.3`, `V_DESVIO_KMH = 40`,
+`MIN_POR_PARADA = 5`, `TOPE_CARGA = 80`, `EFICIENCIA_CARGA = 0.95`, `PAGOS`, `PAGO_DEFECTO = "toyota_go"` y, sin ser decisión del usuario,
+`MAX_PARADAS = 8` (tope de la búsqueda).
+
+**Datos.** `datos/cargadores.json`: lista de `{ id, nombre, operador, lat, lon, via, potenciaKw (null = sin tope), tomasCc, precios:
+{ toyota_go, toyota_active, toyota_activeplus, zunder_app, tesla_app } (€/kWh con IVA; null = esa forma de pago no vale ahí o no se conoce),
+fechaPrecios, … }`. `datos/curva_carga.json`: `puntos` = pares `[% de batería, kW que entrega el cargador]` de 0 a 100 cada 5 %. Se cargan con
+`cargarDatosCarga(leerJson)` de `calculo.js` (la página, con `fetch`; la línea de órdenes, con `fs`).
+
+**Batería con paradas.** La energía neta de cada tramo (`filas[i].e` del escenario adverso) NO depende del % de batería: `simular` solo recorta
+a 100 % (`kwh = min(bateria, kwh − e)`). Por eso el trayecto se simula una vez (escenario adverso) y el % con paradas se reconstruye sumando esas `e`
+con el mismo recorte (`socNodos(e, bateria, soc0)`, igual que `socNodo` de `simular` con tolerancia 1e-9). No se vuelve a llamar a `simular`.
+Simplificación: parar cambia la hora y, con ella, la meteo de los tramos siguientes; no se recalcula.
+
+**Reglas.** Candidatos: cargadores a ≤ `RADIO_CARGADOR_KM` en línea recta del centro de algún tramo y con precio no nulo para la forma de pago. Nunca un cargador de menos de `POTENCIA_MIN_KW` (50 kW) ni sin dato de potencia, tampoco en la carga en el destino (usuario, 28-nov). Cada parada y cada alternativa muestran la potencia del cargador y su número de cargadores («360 kW · 14 cargadores»).
+Posición = `km0` del tramo más cercano (la batería en ese punto es el nodo `idx`). Desvío = `2 × 1,3 × distancia` km; energía = km × consumo medio del
+trayecto en el escenario adverso; tiempo = km a 40 km/h. **Mitad del desvío antes y mitad después**: «llegas con» es el % en el cargador (tras la ida) y
+la vuelta a la ruta se descuenta al salir. En ningún punto se baja del 10 %; a cada cargador se llega con ≥ 10 %; al destino, con `max(minimo, 10)`.
+En cada parada se carga lo justo para la siguiente parada o el destino (hasta el % mínimo que cumple esas reglas, sin pasar de `TOPE_CARGA`).
+Si ningún plan cabe con 80 %, se repite entero con tope 100 % (`topeUsado: 100`; las paradas que pasan del 80 % llevan `sobre80`). Una parada sin nada que cargar
+no existe. Elección: menos paradas; a igualdad, menos minutos totales (conducir + desvío + cargar + 5 por parada); a igualdad de minutos, menos euros
+(decisión del implementador). Un 80 % con más paradas gana a un 100 % con menos.
+
+**Carga.** `P(%) = min(curva interpolada linealmente, potenciaKw del cargador)`; a la batería llega `EFICIENCIA_CARGA` de eso. Tiempo de A % a B % =
+integral en pasos de 0,25 % de `(Δ% × bateria_util / 100) / (0,95 × P)`. kWh facturados = kWh en la batería / 0,95; € = facturados × precio (a céntimos).
+Con la curva de `datos/curva_carga.json` y sin tope, de 10 a 80 % salen 34,1 min.
+
+**API de `js/carga.js`** (puro, sin DOM ni red):
+
+```js
+cercanos(tramos, cargadores) → [{ cargador, id, idx, km, distanciaKm, desvioKm }]   // por posición, sin mirar el pago
+candidatos({ tramos }, cargadores, pago) → lo anterior con `precio`, solo los que valen con `pago`
+
+planificar({ tramos, adverso, soc0, cargadores, curva, pago, minimo = 0, P, preferir?, cargaDestino? })
+  // tramos: con lat/lon y km0 · adverso: Resultado de simular en el escenario adverso (filas[i].e, km, kwh, tCondH)
+  // soc0: % al salir · P: parámetros del coche (bateria_util) · preferir: ids de un plan anterior que se mantienen si siguen valiendo
+→ { paradas: [{ cargador, id, enDestino, km, desvioKm, distanciaKm, precio, llegaPct, salePct, sobre80,
+                kwhBateria, kwhFacturados, minutosCarga, minutosDesvio, euros }],
+    llegadaPct, minutosConducir, minutosCargar, minutosDesvio, minutosGestion, minutosTotal, euros,
+    topeUsado /* 80 | 100 | null */, salidaPct, kmTotal, cargaDestino, sinCargaDestino?,
+    sinPlan? /* "sin_cargadores" (ninguno a ≤ 3 km) | "pago" (hay, pero ninguno vale con esa forma de pago) | "imposible" */ }
+  // Sin paradas (el trayecto ya cumple las reglas, haya o no cargadores): paradas [], sin `sinPlan`, llegadaPct = lo que queda.
+
+cambiarParada(plan, indice, idCargadorNuevo, args) → plan nuevo | null   // `args` = los de planificar; mismo tope; recalcula todas las paradas
+alternativas(plan, indice, args) → [{ id, enDestino, cargador, km, desvioKm, precio, plan }]   // los que dejan un plan válido con el mismo número de paradas
+minutosCarga({ curva, bateria, potenciaKw, desde, hasta }) · potenciaCarga(puntos, potenciaKw, pct) · socNodos(e, bateria, soc0)
+```
+
+**Viaje (`calculo.js`).** `planificarViaje(viaje, { cargadores, curva, P }, { pago, previo? }) → { pago, ida, vuelta | null }` sobre un viaje ya calculado (sin
+servicios de ruta ni meteo). La ida sale con su batería; **la vuelta sale con `ida.llegadaPct`** (el % con el que acaba el plan de la ida, escenario adverso),
+sea cual sea el veredicto de la vuelta sin paradas. Si la ida no tiene plan, la vuelta queda con `sinPlan: "ida"`. `cambiarParadaViaje(viaje, estado, id, indice, idNuevo, datos)`
+y `alternativasViaje(viaje, estado, id, indice, datos)` operan sobre un trayecto; si cambia el % con el que acaba la ida, la vuelta se recalcula conservando sus paradas si aún valen.
+
+**Carga en el destino (decisión del usuario, 28-nov).** Con las reglas normales, si la ida acaba con el 10 % la vuelta no llega a ningún cargador. Por eso, **solo en la
+vuelta** (`args.cargaDestino = { lat, lon }` = el destino de la ida, que `argumentosPlan` de `calculo.js` pone), si no hay plan con las reglas normales (tope 80 % y, si no cabe, 100 %)
+la primera parada es una carga en un cargador de la lista a ≤ `RADIO_CARGA_DESTINO_KM` (10 km; las paradas de ruta siguen en 3 km) del origen de la vuelta y con precio para la forma de pago. Excepción al margen solo para esa parada: llega con
+`salida − energía de la media vuelta de desvío`, recortado a 0 (si queda por debajo de 0, no vale); se carga lo justo para seguir con las reglas normales (mismo tope) y el resto de la vuelta
+se planifica como siempre. La elección es global: menos paradas, luego menos minutos, luego menos euros (así, si cargar en destino basta para llegar a casa, el plan tiene una sola parada). Esa parada lleva
+`enDestino: true` y `id = "destino:<id del cargador>"` (la clave con la que se identifica en `cambiarParada`/`alternativas`, para que una misma estación pueda ser también parada de ruta), y el plan,
+`cargaDestino: true`. Sus «Cambiar» son los otros cargadores de destino; las demás paradas no ofrecen cargadores de destino. Si no hay ningún cargador a ≤ 10 km del destino con precio para el pago,
+el plan sigue sin plan y lleva `sinCargaDestino: true` (texto: «Con los cargadores de la lista no se puede hacer este trayecto. No hay cargadores de la lista a menos de 10 km del destino.»). El desvío se cuenta igual (2 × 1,3 × distancia en línea recta) y se muestra si es ≥ 0,5 km.. Si la vuelta ya
+tiene plan con las reglas normales, no se fuerza la carga en destino.
+
+**Textos (`vista.js`).** `textosPlan(plan, { pago, id, kmTotal })` → `{ mensaje, vacio, paradas: [{ nombre, operador, detalle, texto }], totales }`;
+`textoParada`, `textoTotales`, `textoAlternativa`, `nombrePago`, `NOTA_PLAN`. Llegada hacia abajo, hasta dónde se carga hacia arriba, kWh = los que entran en la batería.
+
+**Formulario.** El selector «Cómo pagas» se guarda en `valores.pago` de `calcConsumo:formulario:v1`; es opcional al leer (formularios anteriores) y un valor
+que no es ninguna forma de pago se descarta.

@@ -3,6 +3,7 @@
 // antes de existir «Pasando por» se sigue leyendo.
 import { MAX_POR } from "./ruta.js";
 import { MODOS } from "./motor.js";
+import { PAGOS } from "./contrato.js";
 
 const lugarValido = (l) => Boolean(l) && typeof l.nombre === "string" && Number.isFinite(l.lat) && Number.isFinite(l.lon);
 const lugarOnull = (l) => (lugarValido(l) ? l : null);
@@ -47,6 +48,8 @@ export function leerGuardado(g, { campos, minFecha }) {
     if (valores.modo === undefined && valores.crucero !== undefined) valores.modo = "personalizado";
     if (valores.modo !== "personalizado") delete valores.crucero;
   }
+  // Cómo pagas (parte 2): opcional; un valor que no es ninguna forma de pago se descarta (queda la de por defecto)
+  if (campos.includes("pago") && !PAGOS.includes(valores.pago)) delete valores.pago;
   return {
     origen: lugarOnull(g.origen),
     destino: lugarOnull(g.destino),
@@ -70,4 +73,25 @@ export function puntosPorDelFormulario(campos) {
     por.push({ lat: l.lat, lon: l.lon, nombre: delMapa ? `Punto intermedio ${i + 1}` : l.nombre });
   });
   return { por, errores };
+}
+
+// ---------------------------------------------------------------------------------------------- favoritos
+
+/**
+ * Dónde va un favorito usado como «Pasando por»: el índice del primer campo libre de `lugares` (la lista de lugares de los campos
+ * «Pasando por» que ya hay, con null o undefined en los vacíos), `lugares.length` si todavía cabe otro campo (hay menos de `max`)
+ * o -1 si no hay hueco (ya están los `max` y todos llenos).
+ */
+export function indiceHuecoPor(lugares, max = MAX_POR) {
+  const libre = lugares.findIndex((l) => !lugarValido(l));
+  if (libre >= 0) return libre;
+  return lugares.length < max ? lugares.length : -1;
+}
+
+/** El lugar que recibe un selector al usar un favorito (sin el id ni lo demás del favorito). */
+export const lugarDeFavorito = (f) => ({ nombre: f.nombre, detalle: f.detalle ?? "", lat: f.lat, lon: f.lon });
+
+/** Nombre con el que se guarda un favorito: el que teclea el usuario (sin espacios sobrantes) o, si lo deja vacío, el del sitio. */
+export function nombreDeFavorito(texto, lugar) {
+  return String(texto ?? "").trim() || lugar.nombre;
 }
