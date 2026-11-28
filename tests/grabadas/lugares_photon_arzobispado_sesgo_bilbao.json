@@ -1,0 +1,239 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Arzobispado&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9&lat=43.26&lon=-2.93&location_bias_scale=0.3",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 3726298369,
+     "osm_key": "amenity",
+     "osm_value": "place_of_worship",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Arzobispado de Pamplona",
+     "street": "Andre Maria Erreginaren plaza",
+     "locality": "Nabarreria",
+     "district": "Casco Antiguo / Alde Zaharra",
+     "city": "Pamplona / Iruña",
+     "county": "Iruñerria",
+     "state": "Navarra / Nafarroa",
+     "country": "España",
+     "postcode": "31001",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.6392559,
+      42.8182645
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1727134,
+     "osm_key": "building",
+     "osm_value": "church",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Arzobispado de Pamplona y Tudela",
+     "street": "Plaza de Santa María la Real",
+     "locality": "Nabarreria",
+     "district": "Casco Antiguo / Alde Zaharra",
+     "city": "Pamplona / Iruña",
+     "county": "Iruñerria",
+     "state": "Navarra / Nafarroa",
+     "country": "España",
+     "postcode": "31001",
+     "countrycode": "ES",
+     "extent": [
+      -1.6396727,
+      42.8185333,
+      -1.6390853,
+      42.8181101
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.6395598,
+      42.8183176
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 7281107207,
+     "osm_key": "office",
+     "osm_value": "religion",
+     "type": "house",
+     "name": "Arzobispado Castrense de España",
+     "street": "Calle del Nuncio",
+     "locality": "Barrio de la Latina",
+     "district": "Centro",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28005",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.709437,
+      40.4132357
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 11965682,
+     "osm_key": "building",
+     "osm_value": "residential",
+     "type": "house",
+     "name": "Arzobispado de Mérida-Badajoz",
+     "street": "Calle Obispo San Juan de Ribera",
+     "district": "Casco Antiguo",
+     "city": "Badajoz",
+     "county": "Badajoz",
+     "state": "Extremadura",
+     "country": "España",
+     "postcode": "06002",
+     "countrycode": "ES",
+     "extent": [
+      -6.9711562,
+      38.8782703,
+      -6.970659,
+      38.877942
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -6.9710939,
+      38.8781023
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 91792040,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle Arzobispado Baltasar Moso",
+     "city": "Patones de Abajo",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28180",
+     "countrycode": "ES",
+     "extent": [
+      -3.4878248,
+      40.8565376,
+      -3.4862549,
+      40.8552956
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.4870399,
+      40.8559294
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 186746898,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle Arzobispado",
+     "city": "Villar del Arzobispo",
+     "county": "La Serranía",
+     "state": "Comunitat Valenciana",
+     "country": "España",
+     "postcode": "46170",
+     "countrycode": "ES",
+     "extent": [
+      -0.8271839,
+      39.7326721,
+      -0.8261954,
+      39.7314752
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.8267128,
+      39.7320674
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6945960642,
+     "osm_key": "office",
+     "osm_value": "religion",
+     "type": "house",
+     "name": "Sede Arzobispado de Madrid",
+     "street": "Plaza de la Armería",
+     "locality": "Barrio de la Latina",
+     "district": "Centro",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28013",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7137753,
+      40.4159314
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 1243166206,
+     "osm_key": "place",
+     "osm_value": "locality",
+     "type": "locality",
+     "name": "Arzobispo",
+     "city": "Villanueva del Arzobispo",
+     "county": "Jaén",
+     "state": "Andalucía",
+     "country": "España",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.8629779,
+      38.1504945
+     ]
+    }
+   }
+  ]
+ }
+}

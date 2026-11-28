@@ -1,0 +1,239 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Oporto+Portugal&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 3372453,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Porto",
+     "county": "Porto",
+     "country": "Portugal",
+     "countrycode": "PT",
+     "extra": {
+      "admin_level": "7"
+     },
+     "extent": [
+      -8.691289,
+      41.1859353,
+      -8.5520792,
+      41.1383507
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6103497,
+      41.1502195
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2880744,
+     "osm_key": "building",
+     "osm_value": "religious",
+     "type": "house",
+     "name": "Paço Episcopal do Porto",
+     "street": "Terreiro da Sé",
+     "locality": "Sé",
+     "district": "Centro Histórico do Porto",
+     "city": "Porto",
+     "county": "Porto",
+     "country": "Portugal",
+     "postcode": "4050-573",
+     "countrycode": "PT",
+     "extent": [
+      -8.6119606,
+      41.1422677,
+      -8.6112347,
+      41.1417189
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6115473,
+      41.1419678
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4705553502,
+     "osm_key": "highway",
+     "osm_value": "bus_stop",
+     "type": "house",
+     "name": "Portugal - Oporto",
+     "street": "Calle Portugal",
+     "locality": "Distrito Municipal I (sin urbanizaciones)",
+     "district": "Pozuelo Estación",
+     "city": "Pozuelo de Alarcón",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28223",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.8079071,
+      40.4355265
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 13848676384,
+     "osm_key": "shop",
+     "osm_value": "bakery",
+     "type": "house",
+     "housenumber": "88",
+     "name": "Oporto Bakery",
+     "street": "Rua dos Mártires da Liberdade",
+     "locality": "Baixa do Porto",
+     "district": "Zona Histórica do Porto",
+     "city": "Cedofeita, Santo Ildefonso, Sé, Miragaia, São Nicolau e Vitória",
+     "county": "Porto",
+     "country": "Portugal",
+     "postcode": "4050-454",
+     "countrycode": "PT"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6142284,
+      41.1507583
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4436016092,
+     "osm_key": "office",
+     "osm_value": "diplomatic",
+     "type": "house",
+     "housenumber": "escritorio 507",
+     "name": "Consulado de Venezuela en Oporto",
+     "street": "Praça do Bom Sucesso",
+     "locality": "Agramonte",
+     "district": "Massarelos",
+     "city": "Porto",
+     "county": "Porto",
+     "country": "Portugal",
+     "postcode": "4150-146",
+     "countrycode": "PT"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6301072,
+      41.1562788
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 11417832607,
+     "osm_key": "tourism",
+     "osm_value": "hostel",
+     "type": "house",
+     "housenumber": "73",
+     "name": "Oporto Invictus",
+     "street": "Rua das Oliveiras",
+     "locality": "Baixa do Porto",
+     "district": "Zona Histórica do Porto",
+     "city": "Porto",
+     "county": "Porto",
+     "country": "Portugal",
+     "postcode": "4050-449",
+     "countrycode": "PT"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6149129,
+      41.1497197
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 211111639,
+     "osm_key": "tourism",
+     "osm_value": "hostel",
+     "type": "house",
+     "housenumber": "244",
+     "name": "Oporto Clérigos",
+     "street": "Rua dos Caldeireiros",
+     "locality": "Caldeireiros",
+     "district": "Zona Histórica do Porto",
+     "city": "Porto",
+     "county": "Porto",
+     "country": "Portugal",
+     "postcode": "4050-297",
+     "countrycode": "PT",
+     "extent": [
+      -8.6150326,
+      41.1450214,
+      -8.6149443,
+      41.1449285
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6149912,
+      41.1449781
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 11432117801,
+     "osm_key": "tourism",
+     "osm_value": "apartment",
+     "type": "house",
+     "name": "Oporto Collection Rosário Luxury Suites",
+     "street": "Rua do Rosário",
+     "locality": "Baixa do Porto",
+     "district": "Cedofeita",
+     "city": "Porto",
+     "county": "Porto",
+     "country": "Portugal",
+     "postcode": "4050-524",
+     "countrycode": "PT"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -8.6211437,
+      41.1503442
+     ]
+    }
+   }
+  ]
+ }
+}

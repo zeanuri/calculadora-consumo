@@ -1,0 +1,230 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Hospital+de+Basurto+Bilbao&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 5301954699,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Basurto-Ospitalea/Hospital",
+     "street": "Basurtu-Kastrexana errepidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48002",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9532226,
+      43.2596484
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 7563828308,
+     "osm_key": "highway",
+     "osm_value": "bus_stop",
+     "type": "house",
+     "name": "Hospital Basurto",
+     "street": "Montevideo etorbidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48002",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9529694,
+      43.2601366
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4944875068,
+     "osm_key": "railway",
+     "osm_value": "stop",
+     "type": "house",
+     "name": "Basurto-Ospitalea/Hospital",
+     "street": "Basurtu-Kastrexana errepidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48002",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9533914,
+      43.2596668
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4944868144,
+     "osm_key": "railway",
+     "osm_value": "stop",
+     "type": "house",
+     "name": "Basurto-Ospitalea/Hospital",
+     "street": "Basurtu-Kastrexana errepidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48002",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9533208,
+      43.2597526
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 5734129213,
+     "osm_key": "highway",
+     "osm_value": "bus_stop",
+     "type": "house",
+     "name": "Estación Basurto",
+     "street": "Montevideo etorbidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48002",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9532956,
+      43.2600109
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 10313715009,
+     "osm_key": "amenity",
+     "osm_value": "library",
+     "type": "house",
+     "housenumber": "50",
+     "name": "Basurtuko udal liburutegia - Biblioteca municipal de Basurto",
+     "street": "Sabino Arana etorbidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48003",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9490922,
+      43.2567015
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 9607467466,
+     "osm_key": "amenity",
+     "osm_value": "social_facility",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Servicio Social de Base 11: Basurto-Altamira",
+     "street": "Zankoeta kalea",
+     "locality": "Iparralde",
+     "district": "Basurtu",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48013",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9488089,
+      43.2589548
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 12513039002,
+     "osm_key": "amenity",
+     "osm_value": "toy_library",
+     "type": "house",
+     "housenumber": "50",
+     "name": "Ludoteca infantil de Basurto",
+     "street": "Sabino Arana etorbidea",
+     "locality": "Iparralde",
+     "district": "Basurtu-Zorrotza",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48012",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9491453,
+      43.2566559
+     ]
+    }
+   }
+  ]
+ }
+}

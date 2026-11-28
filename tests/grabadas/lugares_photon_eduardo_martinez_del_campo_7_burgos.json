@@ -1,0 +1,37 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Eduardo+Martinez+del+Campo+7+Burgos&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 2665124652,
+     "osm_key": "place",
+     "osm_value": "house",
+     "type": "house",
+     "housenumber": "7",
+     "street": "Calle Eduardo Martínez del Campo",
+     "district": "Vadillos",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09003",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7067622,
+      42.3391417
+     ]
+    }
+   }
+  ]
+ }
+}

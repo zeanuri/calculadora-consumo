@@ -1,0 +1,41 @@
+{
+ "servicio": "describir",
+ "fecha": "2026-11-27",
+ "peticion": "https://nominatim.openstreetmap.org/reverse?lat=42.33908&lon=-3.70668&format=jsonv2&accept-language=es&addressdetails=1&zoom=18",
+ "estado": 200,
+ "respuesta": {
+  "place_id": 292614839,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 2665129393,
+  "lat": "42.3389983",
+  "lon": "-3.7066945",
+  "category": "place",
+  "type": "house",
+  "place_rank": 30,
+  "importance": 0.0000705630579079426,
+  "addresstype": "place",
+  "name": "",
+  "display_name": "2, Calle Aparicio y Ruiz, Vadillos, Distrito Centro Norte, Burgos, Castilla y León, 09003, España",
+  "address": {
+   "house_number": "2",
+   "road": "Calle Aparicio y Ruiz",
+   "suburb": "Vadillos",
+   "borough": "Distrito Centro Norte",
+   "city": "Burgos",
+   "province": "Burgos",
+   "ISO3166-2-lvl6": "ES-BU",
+   "state": "Castilla y León",
+   "ISO3166-2-lvl4": "ES-CL",
+   "postcode": "09003",
+   "country": "España",
+   "country_code": "es"
+  },
+  "boundingbox": [
+   "42.3389483",
+   "42.3390483",
+   "-3.7067445",
+   "-3.7066445"
+  ]
+ }
+}

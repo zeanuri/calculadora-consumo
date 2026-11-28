@@ -1,0 +1,43 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Catedral+de+Palma+de+Mallorca&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 25883629,
+     "osm_key": "amenity",
+     "osm_value": "place_of_worship",
+     "type": "house",
+     "name": "La Seu",
+     "locality": "Plaça La Seu",
+     "district": "Canamunt",
+     "city": "Palma",
+     "county": "Palma",
+     "state": "Illes Balears",
+     "country": "España",
+     "postcode": "07001",
+     "countrycode": "ES",
+     "extent": [
+      2.6475738,
+      39.5679197,
+      2.6489404,
+      39.5670528
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.648168,
+      39.5674732
+     ]
+    }
+   }
+  ]
+ }
+}

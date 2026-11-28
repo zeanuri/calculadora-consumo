@@ -1,0 +1,7 @@
+{
+ "servicio": "nominatim",
+ "fecha": "2026-11-27",
+ "peticion": "https://nominatim.openstreetmap.org/search?q=Arzobispado+Burgos&format=jsonv2&countrycodes=es&accept-language=es&addressdetails=1&limit=10",
+ "estado": 200,
+ "respuesta": []
+}

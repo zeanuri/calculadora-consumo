@@ -1,0 +1,41 @@
+{
+ "servicio": "describir",
+ "fecha": "2026-11-27",
+ "peticion": "https://nominatim.openstreetmap.org/reverse?lat=43.261&lon=-2.928&format=jsonv2&accept-language=es&addressdetails=1&zoom=17",
+ "estado": 200,
+ "respuesta": {
+  "place_id": 291512000,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 627566671,
+  "lat": "43.2608438",
+  "lon": "-2.9279123",
+  "category": "highway",
+  "type": "tertiary",
+  "place_rank": 26,
+  "importance": 0.36640063663752165,
+  "addresstype": "tertiary",
+  "name": "Calle Hurtado de Amézaga",
+  "display_name": "Calle Hurtado de Amézaga, Abando, Bilbao, Vizcaya, País Vasco, 48001, España",
+  "address": {
+   "road": "Calle Hurtado de Amézaga",
+   "neighbourhood": "Abando",
+   "quarter": "Abando",
+   "borough": "Abando",
+   "city": "Bilbao",
+   "province": "Vizcaya",
+   "ISO3166-2-lvl6": "ES-BI",
+   "state": "País Vasco",
+   "ISO3166-2-lvl4": "ES-PV",
+   "postcode": "48001",
+   "country": "España",
+   "country_code": "es"
+  },
+  "boundingbox": [
+   "43.2605002",
+   "43.2611872",
+   "-2.9285070",
+   "-2.9273021"
+  ]
+ }
+}

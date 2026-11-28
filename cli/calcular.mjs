@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+// Línea de órdenes de la Calculadora de Consumo: el mismo cálculo que la página, en Node ≥ 24.
+//
+//   node cli/calcular.mjs --origen "43.263,-2.935" --destino "42.340,-3.704" --salida "2026-12-01 08:00"
+//        [--por "lat,lon[,nombre]"]... [--vuelta "2026-12-01 17:00"] [--soc 95] [--modo ahorro|normal|rapido | --crucero 120]
+//        [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] [--tramos fichero.json]
+//
+// Imprime el resumen de cada trayecto. Con --tramos vuelca los tramos y la meteo usada en cada uno
+// (para compararlos con el prototipo de Python). Las horas son de Madrid. Un punto puede llevar un nombre
+// detrás de las coordenadas: "43.263,-2.935,Bilbao". --por (hasta 2 veces) añade puntos intermedios: solo afectan a la ida,
+// en el orden en que se escriben.
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { calcularViaje } from "../js/calculo.js";
+import { parametros, MODOS } from "../js/motor.js";
+import { instanteMadrid } from "../js/meteo.js";
+import { MAX_POR } from "../js/ruta.js";
+import {
+  textosTrayecto, tablaDetalle, definicionVeredicto, lineaPeso, textoModo, numero, NB, NOTA_CONSUMO,
+} from "../js/vista.js";
+
+const AYUDA = `Uso: node cli/calcular.mjs --origen "lat,lon[,nombre]" --destino "lat,lon[,nombre]" --salida "AAAA-MM-DD HH:MM"
+       [--por "lat,lon[,nombre]"] [--por "lat,lon[,nombre]"] [--vuelta "AAAA-MM-DD HH:MM"] [--soc 95]
+       [--modo ahorro|normal|rapido] [--crucero 120] [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] [--tramos fichero.json]
+Las horas son de Madrid. Sin --vuelta, solo ida. --por (hasta 2 veces): puntos intermedios de la ida, en ese orden;
+la vuelta va de destino a origen sin pasar por ellos.
+Velocidad: --modo ahorro (10 km/h por debajo del límite en autovía y carretera), normal (al límite; por defecto) o rapido
+(10 km/h POR ENCIMA del límite en autovía y carretera). --crucero N (km/h) es el modo personalizado y no se combina con otro --modo.
+--minimo N (%): batería mínima al llegar al destino (por defecto 0). En el camino, la batería nunca baja del 10 % (margen en ruta).`;
+
+const CLAVES = new Set(["origen", "destino", "por", "salida", "vuelta", "soc", "modo", "crucero", "ocupantes", "equipaje", "minimo", "factor", "tramos", "ayuda"]);
+
+export function leerArgumentos(argv) {
+  const a = {};
+  for (let i = 0; i < argv.length; i++) {
+    const m = /^--([a-z]+)$/.exec(argv[i]);
+    if (!m || !CLAVES.has(m[1])) throw new Error(`Opción desconocida: ${argv[i]}`);
+    if (m[1] === "ayuda") { a.ayuda = true; continue; }
+    if (i + 1 >= argv.length) throw new Error(`Falta el valor de --${m[1]}`);
+    if (m[1] === "por") {
+      a.por ??= [];
+      if (a.por.length >= MAX_POR) throw new Error(`--por: como mucho ${MAX_POR} puntos intermedios`);
+      a.por.push(argv[++i]);
+      continue;
+    }
+    a[m[1]] = argv[++i];
+  }
+  return a;
+}
+
+const nu = (txt, nombre) => {
+  const x = Number(String(txt).replace(",", "."));
+  if (!Number.isFinite(x)) throw new Error(`--${nombre}: «${txt}» no es un número`);
+  return x;
+};
+
+export function lugar(txt, porDefecto, nombre) {
+  const [lat, lon, ...resto] = String(txt).split(",");
+  const p = { lat: Number(lat), lon: Number(lon), nombre: resto.join(",").trim() || porDefecto };
+  if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) throw new Error(`--${nombre}: usa «lat,lon» (p. ej. 43.263,-2.935)`);
+  return p;
+}
+
+const sn = (s) => s.replaceAll(NB, " ");
+
+function volcarTramos(ruta, viaje) {
+  const salida = {
+    entrada: viaje.entrada, masaKg: viaje.masaKg,
+    trayectos: viaje.trayectos.map((t) => {
+      const c = t.evaluacion.central;
+      return {
+        id: t.id, salidaMs: t.salidaMs, km: t.km, meteoFuente: t.meteoFuente,
+        tramos: t.tramos.map((tr, i) => ({
+          ...tr,
+          meteo: { T: c.filas[i].T, vientoKmh: c.filas[i].viento, vientoDesde: c.filas[i].vientoDesde, lluvia: c.filas[i].lluvia },
+          vKmh: c.filas[i].v, eKwh: c.filas[i].e, socInicio: c.socNodo[i], socFin: c.socNodo[i + 1],
+        })),
+      };
+    }),
+  };
+  writeFileSync(ruta, JSON.stringify(salida, null, 1));
+}
+
+/** Modo de conducción de los argumentos: --crucero implica «personalizado»; sin nada, «normal». */
+export function modoDeArgumentos(a) {
+  const modo = a.modo?.toLowerCase();
+  if (modo !== undefined && !MODOS.includes(modo)) throw new Error(`--modo: «${a.modo}» no es ninguno de ${MODOS.filter((m) => m !== "personalizado").join(", ")}`);
+  if (a.crucero !== undefined) {
+    if (modo !== undefined && modo !== "personalizado") throw new Error(`--crucero es el modo personalizado: no se combina con --modo ${modo}`);
+    return { modo: "personalizado", crucero: nu(a.crucero, "crucero") };
+  }
+  if (modo === "personalizado") throw new Error("--modo personalizado necesita --crucero N");
+  return { modo: modo ?? "normal", crucero: null };
+}
+
+/** De los argumentos ya leídos a la entrada de calcularViaje (sin red). */
+export function entradaDeArgumentos(a) {
+  return {
+    origen: lugar(a.origen, "Origen", "origen"),
+    destino: lugar(a.destino, "Destino", "destino"),
+    por: (a.por ?? []).map((t, i) => lugar(t, `Punto intermedio ${i + 1}`, "por")),
+    idaYVuelta: Boolean(a.vuelta),
+    salidaMs: instanteMadrid(a.salida),
+    vueltaMs: a.vuelta ? instanteMadrid(a.vuelta) : null,
+    soc0: nu(a.soc ?? 95, "soc"),
+    ...modoDeArgumentos(a),
+    ocupantes: nu(a.ocupantes ?? 0, "ocupantes"),
+    equipajeKg: nu(a.equipaje ?? 50, "equipaje"),
+    minimo: nu(a.minimo ?? 0, "minimo"),
+    factorConsumo: nu(a.factor ?? 1, "factor"),
+  };
+}
+
+async function principal() {
+  const a = leerArgumentos(process.argv.slice(2));
+  if (a.ayuda) { console.log(AYUDA); return 0; }
+  for (const k of ["origen", "destino", "salida"]) if (!a[k]) throw new Error(`Falta --${k}\n${AYUDA}`);
+
+  const aqui = dirname(fileURLToPath(import.meta.url));
+  const P = parametros(JSON.parse(readFileSync(join(aqui, "..", "datos", "vehiculo.json"), "utf8")));
+  const entrada = entradaDeArgumentos(a);
+
+  const viaje = await calcularViaje(entrada, {
+    P, cache: null,
+    alProgreso: (p) => console.error(`· ${p.texto}`),
+  });
+
+  const { minimo } = viaje.entrada;
+  console.log(sn(lineaPeso(viaje.masaKg, P.peso_ocupante)));
+  console.log(sn(`Velocidad: ${textoModo(viaje.entrada)}.`));
+  for (const t of viaje.trayectos) {
+    const x = textosTrayecto(t, { minimo });
+    const { central: c, adverso: ad } = t.evaluacion;
+    console.log(`\n${sn(x.titulo)}`);
+    console.log(`  ${sn(x.distanciaTiempo)}   ·   ${x.etiqueta.toUpperCase()}`);
+    if (x.reparto) console.log(`  ${sn(x.reparto)}`);
+    console.log(`  ${sn(x.principal)}`);
+    if (x.secundaria) console.log(`  ${sn(x.secundaria)}`);
+    if (x.hueco) console.log(`  ${sn(x.hueco)}`);
+    if (x.explicacion) console.log(`  ${sn(x.explicacion)}`);
+    for (const p of x.palancas) console.log(`  - ${sn(p)}`);
+    console.log(`  Llegada (sin redondear): previsto ${numero(c.socFin, 1)} % · con más frío y viento ${numero(ad.socFin, 1)} %`
+      + `   (punto más bajo: ${numero(c.socMin, 1)} % · ${numero(ad.socMin, 1)} %)`);
+    console.log(`  Salida: ${numero(c.socNodo[0], 1)} % · ${numero(ad.socNodo[0], 1)} %   ·   consumo ${numero(c.kwh100, 1)} · ${numero(ad.kwh100, 1)} kWh/100 km`);
+    console.log(`  ${sn(x.fuente)}`);
+    for (const av of x.avisos) console.log(`  ! ${av}`);
+  }
+  for (const av of viaje.avisos) console.log(`\n! ${av}`);
+
+  const tabla = tablaDetalle(viaje.trayectos, { minimo });
+  console.log(`\nDetalle (${tabla.columnas.join(" | ")})`);
+  for (const f of tabla.filas) console.log(`  ${f.etiqueta}: ${f.celdas.map((x) => sn(x.texto)).join("  |  ")}`);
+  console.log(`  (${NOTA_CONSUMO})`);
+  console.log(`\n${definicionVeredicto().map(sn).join("\n")}`);
+
+  if (a.tramos) {
+    volcarTramos(a.tramos, viaje);
+    console.error(`Tramos y meteo por tramo volcados en ${a.tramos}`);
+  }
+  return 0;
+}
+
+// Solo se ejecuta cuando se lanza el fichero, no cuando las pruebas lo importan
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  principal().then((c) => { process.exitCode = c; }, (e) => {
+    console.error(`Error${e.servicio ? ` (${e.servicio})` : ""}: ${e.mensaje ?? e.message}`);
+    process.exitCode = 1;
+  });
+}

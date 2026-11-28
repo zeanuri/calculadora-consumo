@@ -1,0 +1,199 @@
+{
+  "_meta": {
+    "vehiculo": "Toyota C-HR+ eléctrico, 77 kWh (72 kWh útiles), tracción delantera",
+    "nota": "Cada parámetro: valor, unidad, fuente, fecha, incertidumbre, estado. 'teórico' = estimación sin ajustar; 'ajustado (teoría)' = ajustado contra cifras publicadas por calibrar.py, NO contra medidas del coche.",
+    "fecha": "2026-11-27"
+  },
+  "masa_vacio": {
+    "valor": 1965,
+    "unidad": "kg",
+    "fuente": "EV Database, 'Weight Unladen (EU)' del C-HR+ 77 kWh FWD (1.965 kg; incluye 75 kg de conductor; MMA 2.520 kg); https://ev-database.org/uk/car/3394/Toyota-C-HRplus-77-kWh; rango Toyota 1.885-1.985 kg",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±50 kg",
+    "estado": "teórico"
+  },
+  "carga_defecto": {
+    "valor": 50,
+    "unidad": "kg",
+    "fuente": "equipaje por defecto (el conductor, 75 kg, ya va en masa_vacio); se cambia con --carga-kg",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±40 kg",
+    "estado": "teórico"
+  },
+  "masa_maxima": {
+    "valor": 2520,
+    "unidad": "kg",
+    "fuente": "EV Database, masa máxima autorizada (MMA) del C-HR+ 77 kWh FWD; https://ev-database.org/uk/car/3394/Toyota-C-HRplus-77-kWh",
+    "fecha": "2026-11-27",
+    "incertidumbre": "dato publicado",
+    "estado": "teórico"
+  },
+  "peso_ocupante": {
+    "valor": 75,
+    "unidad": "kg",
+    "fuente": "convención EU del peso en vacío: 75 kg por persona; EV Database incluye uno (el conductor) en masa_vacio",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±15 kg",
+    "estado": "teórico"
+  },
+  "bateria_total": {
+    "valor": 77,
+    "unidad": "kWh",
+    "fuente": "Toyota (capacidad bruta); solo informativo, el modelo usa la útil",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±1 kWh",
+    "estado": "teórico"
+  },
+  "bateria_util": {
+    "valor": 72,
+    "unidad": "kWh",
+    "fuente": "EV Database, 'Useable Capacity'",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±2 kWh",
+    "estado": "teórico"
+  },
+  "cda": {
+    "valor": 0.677,
+    "unidad": "m²",
+    "fuente": "ajustado a EV Database (27-nov-2026): 180 Wh/km a 110 km/h, 23 °C, sin A/C, llano, nivel del mar, 2.015 kg, con Crr = 0,010 fijo (estimación previa 0,67 = Cd 0,29 × 2,3 m²)",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,05 m² (acoplado con Crr y eta_traccion)",
+    "estado": "ajustado (teoría)"
+  },
+  "crr": {
+    "valor": 0.01,
+    "unidad": "adimensional",
+    "fuente": "estimación 0,010 (neumático de coche eléctrico), fijado en el ajuste",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,002",
+    "estado": "teórico"
+  },
+  "eta_traccion": {
+    "valor": 0.9,
+    "unidad": "adimensional",
+    "fuente": "estimación (batería → rueda: inversor + motor + reductor)",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,04",
+    "estado": "teórico"
+  },
+  "eta_regen": {
+    "valor": 0.65,
+    "unidad": "adimensional",
+    "fuente": "estimación (rueda → batería en retención, incluye frenado mecánico y límites de potencia)",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,10",
+    "estado": "teórico"
+  },
+  "aux_base_kw": {
+    "valor": 0.3,
+    "unidad": "kW",
+    "fuente": "estimación: electrónica, ventiladores, bombas",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,15 kW",
+    "estado": "teórico"
+  },
+  "k_calef": {
+    "valor": 0.125,
+    "unidad": "kW/°C",
+    "fuente": "estimación (bomba de calor): tope de 3,5 kW alcanzado justo a −10 °C; NO ajustado: la pendiente entre −10 y 18 °C no tiene ancla",
+    "fecha": "2026-11-27",
+    "incertidumbre": "sin ancla entre −10 y 18 °C",
+    "estado": "teórico"
+  },
+  "calef_t_ref": {
+    "valor": 18,
+    "unidad": "°C",
+    "fuente": "estimación: por encima, sin calefacción",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±2 °C",
+    "estado": "teórico"
+  },
+  "calef_cap_kw": {
+    "valor": 3.5,
+    "unidad": "kW",
+    "fuente": "estimación: potencia eléctrica máxima de la calefacción (bomba de calor)",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±1 kW",
+    "estado": "teórico"
+  },
+  "k_aire": {
+    "valor": 0.05,
+    "unidad": "kW/°C",
+    "fuente": "estimación: P_aire = k × max(0, T − 26), tope 1,5 kW",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,03",
+    "estado": "teórico"
+  },
+  "aire_t_ref": {
+    "valor": 26,
+    "unidad": "°C",
+    "fuente": "estimación: por debajo, sin aire acondicionado",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±2 °C",
+    "estado": "teórico"
+  },
+  "aire_cap_kw": {
+    "valor": 1.5,
+    "unidad": "kW",
+    "fuente": "estimación",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,5 kW",
+    "estado": "teórico"
+  },
+  "k_bat_frio": {
+    "valor": 0.05005,
+    "unidad": "adimensional",
+    "fuente": "ajustado a EV Database (27-nov-2026): 236 Wh/km a 110 km/h, −10 °C con calefacción, mismas condiciones, dentro de [0; 0,10], con k_calef = 0,125 y CdA ajustado",
+    "fecha": "2026-11-27",
+    "incertidumbre": "[0; 0,10]; poco identificable",
+    "estado": "ajustado (teoría)"
+  },
+  "bat_frio_t_ref": {
+    "valor": 10,
+    "unidad": "°C",
+    "fuente": "estimación: por encima, sin penalización de batería fría",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±3 °C",
+    "estado": "teórico"
+  },
+  "bat_frio_escala": {
+    "valor": 20,
+    "unidad": "°C",
+    "fuente": "convención de la fórmula: a 10 − 20 = −10 °C el factor vale 1 + k",
+    "fecha": "2026-11-27",
+    "incertidumbre": "convención",
+    "estado": "teórico"
+  },
+  "lluvia_factor_crr": {
+    "valor": 1.15,
+    "unidad": "adimensional",
+    "fuente": "estimación: el Crr sube un 15 % con firme mojado",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,10",
+    "estado": "teórico"
+  },
+  "lluvia_umbral_mm_h": {
+    "valor": 0.5,
+    "unidad": "mm/h",
+    "fuente": "estimación: precipitación a partir de la cual se aplica el factor de lluvia",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,3",
+    "estado": "teórico"
+  },
+  "viento_factor_altura": {
+    "valor": 0.76,
+    "unidad": "adimensional",
+    "fuente": "estimación: ley potencial 1/7, (1,5/10)^(1/7) = 0,76, viento de 10 m reducido a ~1,5 m",
+    "fecha": "2026-11-27",
+    "incertidumbre": "±0,15",
+    "estado": "teórico"
+  },
+  "parada_min": {
+    "valor": 20,
+    "unidad": "min",
+    "fuente": "convención: tiempo que se añade al reloj por cada --parada (solo para el tiempo meteorológico)",
+    "fecha": "2026-11-27",
+    "incertidumbre": "convención",
+    "estado": "teórico"
+  }
+}

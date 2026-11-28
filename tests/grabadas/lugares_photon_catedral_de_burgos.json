@@ -1,0 +1,249 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Catedral+de+Burgos&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 3898047900,
+     "osm_key": "shop",
+     "osm_value": "ticket",
+     "type": "house",
+     "name": "Catedral de Burgos",
+     "street": "Plaza Rey San Fernando",
+     "district": "Vadillos",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09003",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7041684,
+      42.3403522
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 12074743,
+     "osm_key": "amenity",
+     "osm_value": "place_of_worship",
+     "type": "house",
+     "name": "Catedral de Santa María",
+     "street": "Plaza Santa María",
+     "district": "Vadillos",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09003",
+     "countrycode": "ES",
+     "extent": [
+      -3.7052735,
+      42.3412553,
+      -3.7034247,
+      42.3402119
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7045635,
+      42.3407344
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 60616488,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle de la Catedral de Burgos",
+     "locality": "Monte Perdido",
+     "district": "La Montaña",
+     "city": "Aranjuez",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28300",
+     "countrycode": "ES",
+     "extent": [
+      -3.6082132,
+      40.0648531,
+      -3.6052683,
+      40.0638496
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.60674,
+      40.0643491
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 28215759,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle Catedral de Burgos",
+     "locality": "Buenavista",
+     "district": "Carabanchel",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28054",
+     "countrycode": "ES",
+     "extent": [
+      -3.7585886,
+      40.3636443,
+      -3.7584939,
+      40.3625758
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7585491,
+      40.3631109
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1383485582,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle Catedral de Burgos",
+     "district": "Campohermoso",
+     "city": "Níjar",
+     "county": "Almería",
+     "state": "Andalucía",
+     "country": "España",
+     "postcode": "04110",
+     "countrycode": "ES",
+     "extent": [
+      -2.1276463,
+      36.9436791,
+      -2.1261535,
+      36.9434842
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.1268999,
+      36.9435817
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 198737064,
+     "osm_key": "highway",
+     "osm_value": "tertiary",
+     "type": "street",
+     "name": "Calle Catedral de Burgos",
+     "district": "Campohermoso",
+     "city": "Níjar",
+     "county": "Almería",
+     "state": "Andalucía",
+     "country": "España",
+     "postcode": "04110",
+     "countrycode": "ES",
+     "extent": [
+      -2.1327772,
+      36.9434842,
+      -2.1276463,
+      36.9428067
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.1302119,
+      36.9431463
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 193846712,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle Catedral de Burgos",
+     "locality": "Santa Gadea",
+     "city": "Navalcarnero",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28600",
+     "countrycode": "ES",
+     "extent": [
+      -4.0205678,
+      40.2812076,
+      -4.0204279,
+      40.2801094
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -4.0204978,
+      40.2806585
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4826960081,
+     "osm_key": "highway",
+     "osm_value": "bus_stop",
+     "type": "house",
+     "name": "Córdoba - Catedral de Burgos",
+     "street": "Calle de Córdoba",
+     "locality": "Monte Perdido",
+     "district": "La Montaña",
+     "city": "Aranjuez",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28300",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.6053689,
+      40.0643195
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Puerta+del+Sol+Madrid&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7424032,
+     "osm_key": "place",
+     "osm_value": "square",
+     "type": "street",
+     "name": "Puerta del Sol",
+     "locality": "Barrio de los Austrias",
+     "district": "Centro",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28013",
+     "countrycode": "ES",
+     "extent": [
+      -3.7047263,
+      40.4172442,
+      -3.7022633,
+      40.4164803
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7038762,
+      40.416863
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7424032,
+     "osm_key": "place",
+     "osm_value": "square",
+     "type": "locality",
+     "name": "Puerta del Sol",
+     "district": "Centro",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28013",
+     "countrycode": "ES",
+     "extent": [
+      -3.7047263,
+      40.4172442,
+      -3.7022633,
+      40.4164803
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7038762,
+      40.416863
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 5301853067,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Sol",
+     "street": "Puerta del Sol",
+     "locality": "Barrio de los Austrias",
+     "district": "Centro",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28013",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7033901,
+      40.416938
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1468992962,
+     "osm_key": "highway",
+     "osm_value": "pedestrian",
+     "type": "street",
+     "name": "Plaza de la Puerta del Sol",
+     "locality": "Barrio de los Austrias",
+     "district": "Centro",
+     "city": "Madrid",
+     "state": "Comunidad de Madrid",
+     "country": "España",
+     "postcode": "28013",
+     "countrycode": "ES",
+     "extent": [
+      -3.7023603,
+      40.4167702,
+      -3.7022884,
+      40.4167245
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7023303,
+      40.4167388
+     ]
+    }
+   }
+  ]
+ }
+}

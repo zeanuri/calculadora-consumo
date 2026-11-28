@@ -1,0 +1,38 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Gran+V%C3%ADa+1%2C+Bilbao&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4154259468,
+     "osm_key": "amenity",
+     "osm_value": "bicycle_rental",
+     "type": "house",
+     "name": "141 - Gran Via 940",
+     "street": "Carrer de Bilbao",
+     "locality": "Provençals del Poblenou",
+     "district": "Sant Martí",
+     "city": "Barcelona",
+     "county": "Barcelonès",
+     "state": "Catalunya",
+     "country": "España",
+     "postcode": "08018",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.1953237,
+      41.408996
+     ]
+    }
+   }
+  ]
+ }
+}

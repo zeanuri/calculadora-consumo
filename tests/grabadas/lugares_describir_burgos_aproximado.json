@@ -1,0 +1,40 @@
+{
+ "servicio": "describir",
+ "fecha": "2026-11-27",
+ "peticion": "https://nominatim.openstreetmap.org/reverse?lat=42.339&lon=-3.707&format=jsonv2&accept-language=es&addressdetails=1&zoom=17",
+ "estado": 200,
+ "respuesta": {
+  "place_id": 292477590,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 38075157,
+  "lat": "42.3392362",
+  "lon": "-3.7069809",
+  "category": "highway",
+  "type": "residential",
+  "place_rank": 26,
+  "importance": 0.05340389639124129,
+  "addresstype": "residential",
+  "name": "Calle Eduardo Martínez del Campo",
+  "display_name": "Calle Eduardo Martínez del Campo, Vadillos, Distrito Centro Norte, Burgos, Castilla y León, 09003, España",
+  "address": {
+   "road": "Calle Eduardo Martínez del Campo",
+   "suburb": "Vadillos",
+   "borough": "Distrito Centro Norte",
+   "city": "Burgos",
+   "province": "Burgos",
+   "ISO3166-2-lvl6": "ES-BU",
+   "state": "Castilla y León",
+   "ISO3166-2-lvl4": "ES-CL",
+   "postcode": "09003",
+   "country": "España",
+   "country_code": "es"
+  },
+  "boundingbox": [
+   "42.3392110",
+   "42.3392936",
+   "-3.7076890",
+   "-3.7066702"
+  ]
+ }
+}

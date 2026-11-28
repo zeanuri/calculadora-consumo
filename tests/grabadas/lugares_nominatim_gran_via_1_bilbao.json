@@ -1,0 +1,81 @@
+{
+ "servicio": "nominatim",
+ "fecha": "2026-11-27",
+ "peticion": "https://nominatim.openstreetmap.org/search?q=Gran+V%C3%ADa+1%2C+Bilbao&format=jsonv2&countrycodes=es&accept-language=es&addressdetails=1&limit=10",
+ "estado": 200,
+ "respuesta": [
+  {
+   "place_id": 296078305,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 632973301,
+   "lat": "43.2611381",
+   "lon": "-2.9279910",
+   "category": "shop",
+   "type": "clothes",
+   "place_rank": 30,
+   "importance": 0.00007326848249022687,
+   "addresstype": "shop",
+   "name": "Primark",
+   "display_name": "Primark, 1, Gran Vía Don Diego López de Haro, Abando, Bilbao, Vizcaya, País Vasco, 48001, España",
+   "address": {
+    "shop": "Primark",
+    "house_number": "1",
+    "road": "Gran Vía Don Diego López de Haro",
+    "neighbourhood": "Abando",
+    "quarter": "Abando",
+    "borough": "Abando",
+    "city": "Bilbao",
+    "province": "Vizcaya",
+    "ISO3166-2-lvl6": "ES-BI",
+    "state": "País Vasco",
+    "ISO3166-2-lvl4": "ES-PV",
+    "postcode": "48001",
+    "country": "España",
+    "country_code": "es"
+   },
+   "boundingbox": [
+    "43.2609597",
+    "43.2614180",
+    "-2.9285366",
+    "-2.9277681"
+   ]
+  },
+  {
+   "place_id": 292761531,
+   "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5052245734,
+   "lat": "43.2613828",
+   "lon": "-2.9282180",
+   "category": "place",
+   "type": "house",
+   "place_rank": 30,
+   "importance": 0.00007326848249022687,
+   "addresstype": "place",
+   "name": "",
+   "display_name": "1, Gran vía Don Diego López de Haro, Abando, Bilbao, Vizcaya, País Vasco, 48001, España",
+   "address": {
+    "house_number": "1",
+    "road": "Gran vía Don Diego López de Haro",
+    "neighbourhood": "Abando",
+    "quarter": "Abando",
+    "borough": "Abando",
+    "city": "Bilbao",
+    "province": "Vizcaya",
+    "ISO3166-2-lvl6": "ES-BI",
+    "state": "País Vasco",
+    "ISO3166-2-lvl4": "ES-PV",
+    "postcode": "48001",
+    "country": "España",
+    "country_code": "es"
+   },
+   "boundingbox": [
+    "43.2613328",
+    "43.2614328",
+    "-2.9282680",
+    "-2.9281680"
+   ]
+  }
+ ]
+}

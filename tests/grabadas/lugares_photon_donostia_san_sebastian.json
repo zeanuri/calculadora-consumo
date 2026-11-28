@@ -1,0 +1,259 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Donostia+San+Sebasti%C3%A1n&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 346465,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "countrycode": "ES",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -2.0868082,
+      43.3381594,
+      -1.8878839,
+      43.2178373
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9838889,
+      43.3224219
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6080884392,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Donostia / San Sebastián",
+     "street": "Frantzia pasealekua",
+     "locality": "Atotxa",
+     "district": "Egia",
+     "city": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "20005",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9769301,
+      43.3177368
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 967562420,
+     "osm_key": "building",
+     "osm_value": "train_station",
+     "type": "house",
+     "housenumber": "9",
+     "name": "Amara-Donostia",
+     "street": "Easo plaza",
+     "locality": "Amara",
+     "district": "Amara",
+     "city": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "20006",
+     "countrycode": "ES",
+     "extent": [
+      -1.9819606,
+      43.313269,
+      -1.9813143,
+      43.3129072
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9817395,
+      43.3130804
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 28211466,
+     "osm_key": "amenity",
+     "osm_value": "townhall",
+     "type": "house",
+     "name": "Donostiako Udaletxea",
+     "street": "Kanpandegi",
+     "locality": "Erdialdea",
+     "district": "Erdialdea",
+     "city": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "20003",
+     "countrycode": "ES",
+     "extent": [
+      -1.9863219,
+      43.3218336,
+      -1.9851542,
+      43.3212008
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9857415,
+      43.3215137
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 7394440819,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "9",
+     "name": "Amara",
+     "street": "Easo plaza",
+     "locality": "Amara Viejo",
+     "district": "Amara",
+     "city": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "20006",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9822263,
+      43.3103993
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 739164901,
+     "osm_key": "natural",
+     "osm_value": "bay",
+     "type": "other",
+     "name": "Donostiako kaia",
+     "district": "Erdialdea",
+     "city": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "countrycode": "ES",
+     "extent": [
+      -1.9910287,
+      43.3230299,
+      -1.9890369,
+      43.3222544
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9901262,
+      43.322669
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 26734628,
+     "osm_key": "amenity",
+     "osm_value": "hospital",
+     "type": "house",
+     "name": "Donostiako Unibertsitate Ospitalea",
+     "street": "Begiristain doktorearen pasealekua",
+     "locality": "Amara",
+     "district": "Miramon",
+     "city": "Donostia / San Sebastián",
+     "county": "Gipuzkoa",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "20014",
+     "countrycode": "ES",
+     "extent": [
+      -1.971342,
+      43.2939041,
+      -1.9660723,
+      43.2912127
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -1.9688988,
+      43.2925689
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1208862485,
+     "osm_key": "highway",
+     "osm_value": "pedestrian",
+     "type": "street",
+     "name": "Donostia-San Sebastian kalea",
+     "locality": "Zabala",
+     "district": "Ibaiondo",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48003",
+     "countrycode": "ES",
+     "extent": [
+      -2.9302691,
+      43.2525004,
+      -2.9290238,
+      43.2515605
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9296532,
+      43.2520219
+     ]
+    }
+   }
+  ]
+ }
+}

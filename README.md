@@ -1,0 +1,132 @@
+# Calculadora de Consumo · Toyota C-HR+
+
+Una página web que responde a una pregunta: **en este viaje, ¿hace falta cargar el coche?**
+
+Pones origen, destino, fecha y hora, la batería con la que sales y cómo piensas conducir (Ahorro, Normal, Rápido o tu propia velocidad de crucero). La página calcula la ruta, mira el desnivel y el tiempo previsto, y dibuja cómo baja la batería. Para cada trayecto (ida y, si quieres, vuelta) dice una de tres cosas:
+
+| Veredicto | Qué significa |
+|-----------|---------------|
+| **Sin carga** | Llegas con el tiempo previsto y también con más frío y viento. |
+| **Carga recomendada** | Llegas con el tiempo previsto, pero no con más frío y viento. |
+| **Carga necesaria** | No llegas ni con el tiempo previsto. |
+
+«Con más frío y viento» es el mismo viaje con 5 °C menos y 10 km/h más de viento de cara en todo el trayecto. No incluye lluvia.
+
+Cuando la carga no es «sin carga», la página muestra cuánto falta y dos formas de arreglarlo: salir con el 100 % o ir 10 km/h más despacio en autovía y carretera. «Llegar» es llegar al destino con al menos el porcentaje que pidas en «Llegar con al menos» (0 si lo dejas vacío) y no bajar del 10 % de batería en ningún punto del camino, la llegada incluida: el repostaje puede hacerse con ese 10 %, lo importante es no quedarse tirado.
+
+**Es una estimación contrastada con viajes reales de otros dueños del C-HR+, con ajuste del factor de consumo para usarla con cualquier otro coche.** Es la parte 1 de la calculadora; la planificación de las paradas de carga (parte 2) todavía no existe.
+
+## Cómo se usa
+
+1. Escribe el origen y el destino. Salen primero tus favoritos (★) y después sugerencias de Photon cuando llevas tres letras. Con **Intro** o el botón **Buscar** se hace una búsqueda más precisa en Nominatim. También puedes marcar el punto en el mapa sin escribir nada y arrastrar la chincheta para afinarlo.
+2. Si quieres que la ida pase por algún sitio, pulsa **+ Pasando por** (hasta 2 puntos; se rellenan igual que el origen y el destino, y se quitan con **× Quitar**). Solo cuentan en la ida, con «Solo ida» y con «Ida y vuelta»: la vuelta va de destino a origen sin pasar por ellos.
+3. Elige «Ida y vuelta» o «Solo ida», y la fecha y la hora (hora de Madrid).
+4. Pon la batería al salir, cómo conduces (ver más abajo), los ocupantes además del conductor y el equipaje.
+5. Pulsa **Calcular**. Tarda unos segundos: la ruta de vuelta se pide después de la de ida.
+
+Si falla un servicio, la página dice cuál y ofrece **Reintentar**. Si falla solo el tiempo, también ofrece calcular con 10 °C y sin viento.
+
+### Pasando por
+
+Con puntos intermedios, la ruta de ida va origen → punto 1 → punto 2 → destino, sin parar ni dar la vuelta en ellos. El título de la ida lo dice («por Lerma y Aranda») y, debajo de las tarjetas, aparece un mapa de la ruta de ida con los puntos marcados: A (origen), 1 y 2 (pasando por) y B (destino). En el mapa de cada campo, la chincheta lleva su número. Si no hay ruta pasando por un punto, el aviso nombra el punto (con dos, la página prueba antes la ruta sin el segundo para saber cuál falla). Un campo «Pasando por» que añades y no eliges es un error del formulario: elígelo o quítalo.
+
+### Favoritos
+
+Pulsa «★ Mis favoritos» para renombrarlos, borrarlos, exportarlos a un fichero `.json` o importarlos desde uno. Los favoritos viven **solo en tu navegador**: si borras los datos del navegador, se pierden. El fichero exportado sirve de copia y para pasarlos a otro aparato.
+
+### Cómo conduces
+
+| Modo | Velocidad en autovía y carretera |
+|------|----------------------------------|
+| **Ahorro** | 10 km/h **por debajo** del límite |
+| **Normal** (por defecto) | al límite |
+| **Rápido** | 10 km/h **por encima del límite** |
+| **Personalizado** | tu velocidad de crucero (30 a 150 km/h): hasta 120, con tope en el límite; **por encima de 120, superas el límite** en todas las vías salvo ciudad (con 130 vas a 130 donde el límite es 120, a 110 donde es 100 y a 100 en una carretera de 90) |
+
+En ciudad no cambia nada con ningún modo: se va a la velocidad típica de la vía, con tope en el límite. Rápido y Personalizado por encima de 120 suponen **superar el límite legal**: la calculadora solo estima el consumo, no lo recomienda. El límite de cada tramo es el que da Valhalla; donde no hay dato se supone 120 en autovía y 90 en carretera.
+
+La alternativa «Yendo 10 km/h más despacio en autovía y carretera» resta 10 km/h en cada tramo de autovía y carretera respecto del modo elegido (la ciudad no cambia, y ningún tramo baja de 30 km/h).
+
+Cada trayecto dice, bajo la distancia y el tiempo, cuántos kilómetros son de autovía, de carretera y de ciudad («312 km de autovía · 41 de carretera · 9 de ciudad»).
+
+### Factor de consumo
+
+1 es un C-HR+. Pon 1,1 o 1,2 para un coche que gasta un 10 o un 20 % más (multiplica la energía que gasta cada tramo; no cambia lo que recupera en las bajadas).
+
+## De dónde salen los datos
+
+| Dato | Servicio |
+|------|----------|
+| Ruta, límites de velocidad y tipo de vía | [Valhalla](https://valhalla.openstreetmap.de/) (servidor público de FOSSGIS), sobre datos de OpenStreetMap |
+| Altitud (cada 250 m de ruta) | Valhalla (`/height`); de reserva, [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) cada 500 m |
+| Tiempo: previsión hasta 15 días | Open-Meteo |
+| Tiempo más allá de 15 días | Media de los últimos 10 años de Open-Meteo, rotulada como orientativa |
+| Sugerencias al escribir | [Photon](https://photon.komoot.io/) (komoot) |
+| Búsqueda precisa y dirección de un punto | [Nominatim](https://nominatim.org/) |
+| Mapa | Teselas de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores, ODbL), con [Leaflet](https://leafletjs.com/) incluido en `vendor/` |
+| Parámetros del coche | `datos/vehiculo.json`, cada uno con su fuente y su incertidumbre |
+
+Son servicios públicos y gratuitos: la página respeta sus límites (una petición por segundo a Valhalla y a Nominatim, sin autocompletar en Nominatim) y, aun así, pueden fallar o ir lentos.
+
+## Qué modela y qué no (límites)
+
+El modelo suma, tramo a tramo (250 m), la resistencia del aire (con el viento de cara o de cola según el rumbo), la rodadura (con más resistencia si llueve), la pendiente, la electrónica, la climatización y la pérdida de la batería con frío, y descuenta lo que se recupera en las bajadas.
+
+- **Contrastado, no ajustado**: el 27-nov-2026 se comparó el modelo con siete tramos reales de dos C-HR+ de otros dueños. El porcentaje de batería gastado cuadra con un error medio del 2-4 % (algo pesimista); el consumo en kWh/100 km sale de media un 9 % por encima del que marca el ordenador del coche. Ningún parámetro está ajustado con un coche concreto: lee los resultados como una banda, no como una cifra exacta.
+- **Velocidad**: la del modo elegido, sobre el límite de cada tramo (en tramos urbanos, con tope en la velocidad típica de la vía): Rápido y los cruceros de más de 120 km/h **superan el límite**. Sin tráfico, sin aceleraciones ni semáforos.
+- **Fijos**: calefacción normal, neumáticos normales, sin paradas.
+- **Viento**: solo la componente de cara o de cola; el viento lateral se ignora. Más allá de 15 días el viento medio sale casi en calma.
+- **Altitud**: la de Valhalla en cada punto de 250 m; si Valhalla falla, Open-Meteo cada 500 m. Contrastada el 27-nov-2026 con el modelo oficial del IGN (MDT de 5 m) en 516 puntos entre Bilbao y Burgos: Valhalla se desvía 3,5 m de media y su desnivel acumulado (suavizado a 1 km) queda a menos de un 2 % del IGN; Open-Meteo, 6,3 m y un 5-12 % de más. En autovía el desnivel de cada tramo se recorta a un 7 %.
+- **Rutas**: solo la España peninsular y solo por carretera (sin ferris). La ruta de vuelta es la que calcula Valhalla de destino a origen, que puede ser otra distinta a la de ida.
+- **Cifras de las alternativas**: «Saliendo con el 100 %…» y «Yendo 10 km/h más despacio…» dan el punto más bajo de la batería en ese trayecto, no el valor final.
+- **Hora**: las horas son de Madrid (con cambio de hora). La vuelta puede salir antes de que termine la ida; la página avisa.
+
+## Privacidad
+
+No hay cuenta, ni servidor propio, ni analítica. Todo el cálculo ocurre en tu navegador.
+
+- **Se guarda en tu navegador** (`localStorage`, claves que empiezan por `calcConsumo:`): favoritos, último formulario, y cachés de ruta y altitud.
+- **Se envía a servicios de terceros**:
+  - lo que escribes en Origen, Destino y los puntos «Pasando por», a Photon mientras escribes y a Nominatim si pulsas «Buscar» o Intro;
+  - los puntos de la ruta, a Valhalla y a Open-Meteo, con 3 decimales (unos 100 m) a 2 km o menos del origen, del destino y de cada punto intermedio y con 4 en el resto; las coordenadas de los puntos intermedios van a Valhalla con 3 decimales, y sus nombres no salen de tu navegador; la previsión, con 2 decimales (unos 1.000 m);
+  - al marcar o arrastrar la chincheta **no se envía nada** a ningún buscador; solo si pulsas «Ver su dirección» se manda ese punto a Nominatim;
+  - el mapa descarga de OpenStreetMap las teselas de la zona que miras (se puede acercar hasta ver el portal); el mapa de la ruta de ida (solo si hay puntos intermedios) las descarga de toda la zona que ocupa la ruta.
+- No se carga ninguna tipografía ni recurso de terceros aparte de lo anterior.
+
+## Pruebas y línea de órdenes
+
+Hace falta Node 24 o posterior. No hay dependencias que instalar.
+
+```sh
+node --test "tests/*.test.mjs"
+```
+
+Las pruebas no usan la red: los servicios se sustituyen por respuestas reales grabadas y por dependencias falsas.
+
+La misma calculadora, desde la terminal:
+
+```sh
+node cli/calcular.mjs --origen "43.2627,-2.9349" --destino "42.3407,-3.7048" \
+  --salida "2026-12-01 08:00" --vuelta "2026-12-01 17:00" \
+  [--por "42.9,-3.0,Orduña"] [--por "42.6,-3.3"] \
+  [--soc 95] [--modo normal | --crucero 120] [--ocupantes 0] [--equipaje 50] [--minimo 0] [--factor 1] \
+  [--tramos tramos.json]
+```
+
+`--modo ahorro|normal|rapido` elige el modo de conducción (por defecto, normal); `--crucero N` es el modo personalizado y no se combina con `--modo`. `--minimo N` es la batería mínima al llegar al destino (en el camino rige siempre el 10 %). Imprime, por trayecto, los kilómetros (con su reparto por tipo de vía), el tiempo, el veredicto, el porcentaje de llegada en los dos escenarios, la fuente del tiempo y los avisos. Un punto puede llevar nombre: `"43.2627,-2.9349,Bilbao"`. `--por` añade un punto intermedio de la ida (repetible, **hasta 2 veces**; con 3 da error antes de pedir nada): van en el orden en que se escriben, valen con y sin `--vuelta`, y la vuelta no pasa por ellos. Con `--tramos` vuelca cada tramo con la meteo usada, para compararlo con otras implementaciones. Las horas son de Madrid.
+
+Para ver la página en local, sirve la carpeta con cualquier servidor estático (los módulos ES no funcionan desde `file://`):
+
+```sh
+python -m http.server 8000
+```
+
+y abre `http://localhost:8000/`.
+
+## Estructura
+
+- `index.html`, `css/app.css`, `js/app.js`: la página.
+- `js/formulario.js`: guardado y lectura del último formulario (sin DOM). `js/calculo.js`: calcula un viaje (usado por la página y la línea de órdenes). `js/vista.js`: textos y cifras de pantalla. `js/grafico.js`: el gráfico.
+- `js/motor.js`, `js/veredicto.js`: la física y el veredicto. `js/ruta.js`, `js/meteo.js`, `js/lugares.js`, `js/mapa.js`: los servicios y el mapa.
+- `datos/vehiculo.json`: parámetros del coche. `docs/CONTRATO.md`: formas de datos compartidas entre módulos.
+- `tests/`: pruebas; `tests/grabadas/` y `tests/casos/`: respuestas reales grabadas y casos congelados.

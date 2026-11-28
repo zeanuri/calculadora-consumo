@@ -1,0 +1,39 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Gran+V%C3%ADa+Don+Diego+L%C3%B3pez+de+Haro+Bilbao&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 13511923301,
+     "osm_key": "tourism",
+     "osm_value": "attraction",
+     "type": "house",
+     "housenumber": "45",
+     "name": "Casa Ramón de la Sota",
+     "street": "Gran vía Don Diego López de Haro / On Diego Lopez Haroko kale nagusia",
+     "locality": "Abando",
+     "district": "Abando",
+     "city": "Bilbao",
+     "county": "Bizkaia",
+     "state": "Euskadi",
+     "country": "España",
+     "postcode": "48011",
+     "countrycode": "ES"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -2.9375174,
+      43.2633127
+     ]
+    }
+   }
+  ]
+ }
+}

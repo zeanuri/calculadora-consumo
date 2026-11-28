@@ -1,0 +1,260 @@
+{
+ "servicio": "photon",
+ "fecha": "2026-11-27",
+ "peticion": "https://photon.komoot.io/api/?q=Arzobispado+Burgos&limit=8&bbox=-9.6%2C35.95%2C3.5%2C43.9",
+ "estado": 200,
+ "respuesta": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1232020,
+     "osm_key": "building",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Palacio Arzobispal-Casa de la Iglesia",
+     "street": "Calle Eduardo Martínez del Campo",
+     "district": "Vadillos",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09003",
+     "countrycode": "ES",
+     "extent": [
+      -3.707047,
+      42.3391966,
+      -3.7064593,
+      42.3389478
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7066823,
+      42.3390818
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 593117634,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle Carmen de Burgos Seguí",
+     "city": "Villanueva del Arzobispo",
+     "county": "Jaén",
+     "state": "Andalucía",
+     "country": "España",
+     "postcode": "23330",
+     "countrycode": "ES",
+     "extent": [
+      -3.0106907,
+      38.1645871,
+      -3.0088594,
+      38.1622486
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.0106892,
+      38.1628568
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 617467892,
+     "osm_key": "building",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Palacio Arzobispal",
+     "street": "Calle Carlos I",
+     "city": "Arcos de la Llana",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09195",
+     "countrycode": "ES",
+     "extent": [
+      -3.7573845,
+      42.265372,
+      -3.7568776,
+      42.2650612
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.7569592,
+      42.2652251
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 605506104,
+     "osm_key": "tourism",
+     "osm_value": "attraction",
+     "type": "house",
+     "name": "Palacio arzobispal",
+     "street": "Calle de San Lorenzo",
+     "city": "Villafruela",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09344",
+     "countrycode": "ES",
+     "extent": [
+      -3.9123263,
+      41.9183226,
+      -3.9121086,
+      41.9181437
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.9122014,
+      41.91824
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 184774212,
+     "osm_key": "landuse",
+     "osm_value": "forest",
+     "type": "other",
+     "name": "Parque de La Quinta",
+     "district": "El Crucero",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "countrycode": "ES",
+     "extent": [
+      -3.6855799,
+      42.3441329,
+      -3.6697188,
+      42.3412257
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.6778282,
+      42.3427152
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 47312623,
+     "osm_key": "leisure",
+     "osm_value": "garden",
+     "type": "other",
+     "name": "Parque de la Quinta",
+     "locality": "Barriada la Nevera",
+     "district": "El Crucero",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "countrycode": "ES",
+     "extent": [
+      -3.6941184,
+      42.3424431,
+      -3.6859379,
+      42.3407306
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.688811,
+      42.3415836
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 638580999,
+     "osm_key": "highway",
+     "osm_value": "residential",
+     "type": "street",
+     "name": "Calle de la Igualdad",
+     "locality": "Bernardillas",
+     "district": "Capiscol",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09007",
+     "countrycode": "ES",
+     "extent": [
+      -3.6672654,
+      42.3508047,
+      -3.6669487,
+      42.3501889
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.6670852,
+      42.3505164
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1256940284,
+     "osm_key": "highway",
+     "osm_value": "living_street",
+     "type": "street",
+     "name": "Calle Alejandro Yagüe",
+     "locality": "Bernardillas",
+     "district": "Gamonal",
+     "city": "Burgos",
+     "county": "Burgos",
+     "state": "Castilla y León",
+     "country": "España",
+     "postcode": "09007",
+     "countrycode": "ES",
+     "extent": [
+      -3.6704507,
+      42.3516434,
+      -3.6700556,
+      42.3515301
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -3.6702616,
+      42.3515301
+     ]
+    }
+   }
+  ]
+ }
+}

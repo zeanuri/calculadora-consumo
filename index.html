@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Consumo · Toyota C-HR+</title>
+<meta name="description" content="Calcula si hace falta cargar en un viaje en un Toyota C-HR+: batería a lo largo de la ruta, con el tiempo previsto y con más frío y viento.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231D4ED8'/%3E%3Cpath d='M18 4 8 18h7l-1 10 10-14h-7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<noscript><p style="padding:16px;background:#FEF1D6;color:#1B1F24;font:16px system-ui,sans-serif">Esta página necesita JavaScript para calcular el viaje.</p></noscript>
+<div class="pagina">
+
+<header class="cabecera">
+  <div class="cabecera-texto">
+    <h1>Calculadora de Consumo · Toyota C-HR+</h1>
+    <p class="subtitulo">Parte 1: ¿hace falta cargar en el viaje?</p>
+  </div>
+  <button type="button" id="abrir-favoritos" class="enlace-boton">★ Mis favoritos</button>
+</header>
+
+<main id="principal" class="cuerpo">
+
+  <form id="formulario" class="tarjeta formulario" novalidate autocomplete="off">
+    <h2>El viaje</h2>
+
+    <div class="col-lugares">
+      <div id="slot-origen"></div>
+      <div id="slot-destino"></div>
+      <div id="intermedios" class="intermedios"></div>
+      <div class="fila-por">
+        <button type="button" id="anadir-intermedio" class="boton" aria-describedby="ayuda-por">+ Pasando por</button>
+        <p class="ayuda" id="ayuda-por">Hasta 2 puntos intermedios, solo en la ida (con «Solo ida» también). La vuelta va de destino a origen sin pasar por ellos.</p>
+      </div>
+    </div>
+
+    <div class="col-datos">
+
+    <fieldset class="grupo">
+      <legend>Trayecto</legend>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="trayecto" id="tr-idavuelta" value="ida-vuelta" checked> Ida y vuelta</label>
+        <label class="opcion"><input type="radio" name="trayecto" id="tr-ida" value="ida"> Solo ida</label>
+      </div>
+    </fieldset>
+
+    <div class="pila">
+      <fieldset class="grupo">
+        <legend>Salida</legend>
+        <div class="fecha-hora">
+          <input type="date" id="salida-fecha" aria-label="Fecha de salida" required>
+          <input type="time" id="salida-hora" aria-label="Hora de salida" required>
+        </div>
+      </fieldset>
+      <fieldset class="grupo" id="grupo-vuelta">
+        <legend>Vuelta</legend>
+        <div class="fecha-hora">
+          <input type="date" id="vuelta-fecha" aria-label="Fecha de vuelta">
+          <input type="time" id="vuelta-hora" aria-label="Hora de vuelta">
+        </div>
+      </fieldset>
+    </div>
+    <p class="ayuda" id="ayuda-fecha">Horas de Madrid. La fecha fija el tiempo: previsión real hasta 15 días; más lejos, media de los últimos 10 años.</p>
+
+    <div class="doble">
+      <div class="campo">
+        <label for="bateria">Batería al salir</label>
+        <div class="con-unidad"><input id="bateria" inputmode="decimal" value="95"><span class="unidad" aria-hidden="true">%</span></div>
+      </div>
+    </div>
+
+    <fieldset class="grupo" id="grupo-modo" aria-describedby="ayuda-modo">
+      <legend>Cómo conduces</legend>
+      <div class="modos">
+        <label class="modo"><input type="radio" name="modo" id="modo-ahorro" value="ahorro"><span><b>Ahorro</b> <small>10 km/h por debajo del límite en autovía y carretera</small></span></label>
+        <label class="modo"><input type="radio" name="modo" id="modo-normal" value="normal" checked><span><b>Normal</b> <small>al límite</small></span></label>
+        <label class="modo"><input type="radio" name="modo" id="modo-rapido" value="rapido"><span><b>Rápido</b> <small>10 km/h por encima del límite en autovía y carretera</small></span></label>
+        <label class="modo"><input type="radio" name="modo" id="modo-personalizado" value="personalizado"><span><b>Personalizado</b> <small>tu velocidad de crucero (por encima de 120 km/h superas el límite)</small></span></label>
+      </div>
+      <div class="campo" id="campo-crucero" hidden>
+        <label for="crucero">Velocidad de crucero</label>
+        <div class="con-unidad"><input id="crucero" inputmode="decimal" value="120" aria-describedby="ayuda-crucero"><span class="unidad" aria-hidden="true">km/h</span></div>
+        <p class="ayuda" id="ayuda-crucero">Lo que pones en el control de crucero. Hasta 120 km/h, donde el límite es menor se va al límite; lo que pasa de 120 se suma a cada límite (con 130, a 130 donde el límite es 120 y a 110 donde es 100).</p>
+      </div>
+      <p class="ayuda" id="ayuda-modo">En los tramos urbanos no cambia nada: se va a la velocidad típica de la vía, con tope en el límite.</p>
+      <p class="ayuda aviso-rapido" id="aviso-rapido" hidden>Con este ajuste superas el límite legal de velocidad en autovía y carretera: la calculadora solo estima el consumo, no lo recomienda.</p>
+    </fieldset>
+
+    <div class="doble">
+      <div class="campo">
+        <label for="ocupantes">Ocupantes además del conductor</label>
+        <input id="ocupantes" inputmode="numeric" value="0" aria-describedby="linea-peso">
+      </div>
+      <div class="campo">
+        <label for="equipaje">Equipaje</label>
+        <div class="con-unidad"><input id="equipaje" inputmode="decimal" value="50" aria-describedby="linea-peso"><span class="unidad" aria-hidden="true">kg</span></div>
+      </div>
+    </div>
+    <p class="ayuda" id="linea-peso" aria-live="polite"></p>
+
+    <div class="doble">
+      <div class="campo">
+        <label for="minimo">Llegar con al menos <span class="opcional">(opcional)</span></label>
+        <div class="con-unidad"><input id="minimo" inputmode="decimal" placeholder="0" aria-describedby="ayuda-minimo"><span class="unidad" aria-hidden="true">%</span></div>
+      </div>
+      <div class="campo">
+        <label for="factor">Factor de consumo</label>
+        <input id="factor" inputmode="decimal" value="1" aria-describedby="ayuda-factor">
+      </div>
+    </div>
+    <p class="ayuda" id="ayuda-minimo">Al llegar al destino. En el camino, nunca menos del 10 %.</p>
+    <p class="ayuda" id="ayuda-factor">1 = C-HR+. Pon 1,1 o 1,2 para un coche que gasta un 10 o un 20 % más.</p>
+
+    <p class="nota-fija">Fijos: calefacción normal, neumáticos normales, sin paradas.</p>
+
+    <div id="errores" class="errores" role="alert" tabindex="-1" hidden></div>
+    <button type="submit" id="btn-calcular" class="boton-principal">Calcular</button>
+    </div>
+  </form>
+
+  <section id="resultado" class="resultado" aria-labelledby="titulo-resultado" tabindex="-1" aria-busy="false">
+    <h2 id="titulo-resultado" class="solo-lectores">Resultado</h2>
+    <div id="progreso" class="progreso" role="status" aria-live="polite" hidden></div>
+    <div id="contenido-resultado"></div>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <p class="pie-aviso">Estimación contrastada con viajes reales de otros dueños del C-HR+, con ajuste del factor de consumo para usarla con cualquier otro coche.</p>
+  <p>Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL).
+    Rutas y altitud: <a href="https://valhalla.openstreetmap.de/" target="_blank" rel="noopener">Valhalla</a> (servidor de FOSSGIS).
+    Tiempo (y altitud de reserva): <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).
+    Búsqueda de lugares: <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> (komoot) y
+    <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>.</p>
+  <p class="pie-privacidad">Tus lugares, favoritos y el último formulario se guardan solo en este navegador. Al buscar, lo que escribes va a Photon (y a Nominatim si pulsas «Buscar»);
+    la ruta y la altitud se piden con unos 100 m de precisión cerca del origen, del destino y de los puntos intermedios, y el tiempo con unos 1.000 m; el mapa descarga de OpenStreetMap las imágenes de la zona que miras.</p>
+</footer>
+</div>
+
+<dialog id="dlg-favoritos" class="dialogo" aria-labelledby="titulo-favoritos">
+  <div class="dialogo-cab">
+    <h2 id="titulo-favoritos">Mis favoritos</h2>
+    <button type="button" id="cerrar-favoritos" class="enlace-boton" aria-label="Cerrar">Cerrar</button>
+  </div>
+  <p class="ayuda">Guardados solo en este navegador, nunca en la web. Salen los primeros al escribir en Origen o Destino.</p>
+  <ul id="lista-favoritos" class="lista-favoritos"></ul>
+  <p id="sin-favoritos" class="ayuda" hidden>Todavía no tienes favoritos. Elige un lugar en Origen o Destino y pulsa «Guardar como favorito».</p>
+  <div class="fila-botones">
+    <button type="button" id="exportar-favoritos" class="boton">Exportar a fichero</button>
+    <button type="button" id="importar-favoritos" class="boton">Importar fichero</button>
+    <input type="file" id="fichero-favoritos" accept="application/json,.json" hidden>
+  </div>
+  <p class="ayuda">El fichero sirve para pasarlos al móvil o a otro ordenador, y de copia: si borras los datos del navegador, los favoritos se pierden.</p>
+  <p id="estado-favoritos" class="estado" role="status"></p>
+</dialog>
+
+</body>
+</html>

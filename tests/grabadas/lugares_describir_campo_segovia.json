@@ -1,0 +1,40 @@
+{
+ "servicio": "describir",
+ "fecha": "2026-11-27",
+ "peticion": "https://nominatim.openstreetmap.org/reverse?lat=41.00145&lon=-4.49992&format=jsonv2&accept-language=es&addressdetails=1&zoom=18",
+ "estado": 200,
+ "respuesta": {
+  "place_id": 295215037,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 250065783,
+  "lat": "41.0014475",
+  "lon": "-4.4999201",
+  "category": "highway",
+  "type": "track",
+  "place_rank": 26,
+  "importance": 0.05339158541237503,
+  "addresstype": "track",
+  "name": "Camino de Martín",
+  "display_name": "Camino de Martín, Sexmo de la Trinidad, Hoyuelos, Comunidad de Ciudad y Tierra de Segovia, Santa María la Real de Nieva, Segovia, Castilla y León, España",
+  "address": {
+   "road": "Camino de Martín",
+   "neighbourhood": "Sexmo de la Trinidad",
+   "hamlet": "Hoyuelos",
+   "city_district": "Comunidad de Ciudad y Tierra de Segovia",
+   "town": "Santa María la Real de Nieva",
+   "province": "Segovia",
+   "ISO3166-2-lvl6": "ES-SG",
+   "state": "Castilla y León",
+   "ISO3166-2-lvl4": "ES-CL",
+   "country": "España",
+   "country_code": "es"
+  },
+  "boundingbox": [
+   "41.0010194",
+   "41.0041600",
+   "-4.5179880",
+   "-4.4695902"
+  ]
+ }
+}
