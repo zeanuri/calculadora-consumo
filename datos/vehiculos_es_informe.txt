@@ -1,0 +1,273 @@
+Informe de datos/vehiculos_es.json · 2026-11-28
+Fuente: DGT (Dirección General de Tráfico), microdatos de matriculaciones de vehículos (mensual)
+  https://www.dgt.es/menusecundario/dgt-en-cifras/dgt-en-cifras-resultados/dgt-en-cifras-detalle/Microdatos-de-Matriculaciones-de-Vehiculos-mensual/
+Licencia: Reutilización libre (comercial y no comercial) con citación de la fuente y de la fecha de la última actualización, sin desnaturalizar el sentido ni sugerir respaldo del titular: condiciones generales de datos.gob.es (https://datos.gob.es/avisolegal; Ley 37/2007 y Real Decreto 1495/2011), a las que remite la ficha del conjunto de datos en datos.gob.es.
+Meses leídos: 80 de 82 esperados (2020-01 a 2026-11); datos hasta 2026-10.
+  Faltan en la DGT (404): 2022-05, 2025-10
+  Aún no publicados: 2026-11
+
+Filas y filtro (CATEGORÍA_VEHÍCULO_ELÉCTRICO = BEV, COD_TIPO = 40, IND_NUEVO_USADO = N)
+  Filas leídas: 10.862.336
+  Eléctricos de batería (BEV): 541.076
+  · de ellos, turismos: 415.035; nuevos: 400.105
+  Potencia ausente o menor de 15 kW (descartados): 5188 (sin dato 0, anómala 5188)
+  Matriculaciones válidas: 394.917
+  Sin autonomía WLTP (0 o vacía): 4443 · sin consumo WLTP: 4420 (el grupo lleva «?» y su factor queda sin dato)
+
+Grupos (marca + modelo limpio + kW + autonomía a 5 km + consumo WLTP)
+  Grupos distintos: 7592; con ≥ 10 matriculaciones desde 2020: 2441
+  Descartados por el mínimo: 5003 grupos (14.108 matriculaciones)
+
+WLTP completa: todos los coches de la lista tienen publicada la autonomía y el consumo WLTP (decisión del usuario, 28-nov-2026)
+  Grupos con el mínimo de matriculaciones: 2589 (380.808 matriculaciones)
+  Sin WLTP completa (sin km o sin Wh/km): 36 grupos
+  · Regla 1, descartados porque su modelo tiene otros grupos con WLTP: 27 grupos (2903 matriculaciones). Modelos (grupos · matriculaciones · kW · km):
+     Omoda OMODA5 EV: 1 · 504 · 150 kW · sin km
+     Ford Puma: 1 · 461 · 52 kW · sin km
+     Ford Capri: 1 · 339 · 89 kW · sin km
+     Kg Mobility Torres EVX: 2 · 320 · 152 kW · sin km
+     Ford Explorer: 2 · 233 · 70-89 kW · sin km
+     Dongfeng BOX: 1 · 135 · 70 kW · sin km
+     Peugeot N208 5P Allure Eléctri: 1 · 123 · 57 kW · sin km
+     DS 3 Crossback E-Tense: 2 · 109 · 57 kW · 305 km
+     Mercedes-Benz EQS 450 4MATIC: 1 · 108 · 135 kW · sin km
+     Mercedes-Benz EQS 580 4MATIC: 1 · 100 · 135 kW · sin km
+     Peugeot N208 5P GT Eléctrico 1: 1 · 84 · 57 kW · sin km
+     Hyundai Kona, Kauai: 1 · 72 · 28 kW · sin km
+     Ford Tourneo Courier: 1 · 64 · 52 kW · sin km
+     Ford Mustang Mach-E: 2 · 63 · 92-124 kW · sin km
+     Mini Cooper SE: 3 · 46 · 135 kW · sin km
+     Jaecoo JAECOO5 EV: 1 · 45 · 155 kW · sin km
+     Toyota BZ4X: 1 · 37 · 150 kW · sin km
+     Ssangyong Korando E-Motion: 1 · 23 · 152 kW · sin km
+     Subaru Solterra: 1 · 15 · 160 kW · sin km
+     Citroen C-Zero (Solo Stock): 1 · 12 · 35 kW · 100 km
+     BYD Atto 3 EVO: 1 · 10 · 330 kW · sin km
+  · Regla 2, completados a mano con datos oficiales del fabricante (coches_propios.json, «sinWltpDgt»): 9 grupos (1461 matriculaciones)
+     Denza Z9GT 850 kW: 600 km · 236 Wh/km · https://www.denza.com/de/z9gt
+     Mercedes-Benz EQS 500 4MATIC 135 kW: 590 km · 229 Wh/km · https://www.mercedes-benz.de/passengercars/models/suv/eqs/overview.html
+     Mitsubishi Eclipse Cross EV 87 kWh Kaiteki+ 160 kW: 615 km · 171 Wh/km · https://www.mitsubishi-motors.es/modelos/eclipse-cross-ev
+     Porsche Cayenne Electric 300 kW: 570 km · 220 Wh/km · https://www.porsche.com/spain/models/cayenne/cayenne-electric-models/cayenne-electric/
+     Porsche Cayenne S Electric 490 kW: 585 km · 217 Wh/km · https://www.porsche.com/spain/models/cayenne/cayenne-electric-models/cayenne-s-electric/
+     Porsche Cayenne Turbo Electric 760 kW: 555 km · 225 Wh/km · https://www.porsche.com/spain/models/cayenne/cayenne-electric-models/cayenne-turbo-electric/
+     Volkswagen ID. Buzz GTX 4MOTION (batalla larga) 250 kW: 445 km · 216 Wh/km · https://www.volkswagen-nutzfahrzeuge.de/de/modelle/id-buzz.html/__ui/technische-daten/showroomNodeId/~~id-buzz/tenant/commercial.app
+     Volkswagen ID. Buzz Pro (batalla larga) 210 kW: 455 km · 210 Wh/km · https://www.volkswagen-comerciales.es/comunicacion/2024/07/08/el-id-buzz-ahora-tambien-disponible-con-batalla-larga-mas-autonomia-y-en-version-gtx-con-traccion-a-las-cuatro-ruedas/
+     Volkswagen ID. Buzz 4MOTION (batalla larga) 250 kW: 445 km · 216 Wh/km · https://www.volkswagen-nutzfahrzeuge.de/de/modelle/id-buzz.html/__ui/technische-daten/showroomNodeId/~~id-buzz/tenant/commercial.app
+  · Descartados por falta de dato oficial (modelo sin WLTP en la DGT y sin cifra oficial identificable): 0 grupos (0 matriculaciones)
+
+Corte por autonomía: al menos 250 km WLTP, sobre la autonomía completada (decisión del usuario, 28-nov-2026; sin corte por kW: KW_ITV no es comparable entre marcas)
+  Quita 121 grupos y 18.854 matriculaciones (5,0 % de las de los grupos con el mínimo); la autonomía del grupo va redondeada a 5 km, así que 248 km WLTP entra como 250.
+  Modelos que quita (30; grupos · matriculaciones · kW · km WLTP):
+     Dacia Spring: 8 · 7260 · 19-30 kW · 220-230 km
+     Mini Cooper SE: 9 · 3231 · 135 kW · 200-235 km
+     Smart EQ Fortwo Coupe: 17 · 1309 · 41 kW · 130-160 km
+     Renault Twingo: 8 · 1145 · 31 kW · 185-235 km
+     BYD Dolphin Surf: 1 · 1052 · 65 kW · 220 km
+     Mcc Smart EQ Fortwo Coupe: 13 · 821 · 41 kW · 120-160 km
+     Fiat 500: 8 · 734 · 70-87 kW · 190-215 km
+     Mazda MX-30: 3 · 588 · 107 kW · 200-235 km
+     Mcc Smart EQ Forfour: 11 · 492 · 41 kW · 120-155 km
+     Smart EQ Forfour: 9 · 422 · 41 kW · 125-155 km
+     Geely E5: 2 · 371 · 160 kW · 135 km
+     Dongfeng BOX: 1 · 280 · 70 kW · 155 km
+     Nissan E-NV200: 1 · 267 · 80 kW · 200 km
+     Honda E: 2 · 256 · 113 kW · 210-220 km
+     Smart EQ Fortwo Cabrio: 6 · 138 · 41 kW · 125-155 km
+     Mcc Smart EQ Fortwo Cabrio: 5 · 130 · 41 kW · 120-145 km
+     Zhidou Zhidou: 2 · 63 · 36 kW · 120-210 km
+     Citroen Nuevo Ë-Spacetourer TA: 1 · 39 · 100 kW · 220 km
+     Citroen Ë-C3 Eléctrico 200 PLU: 1 · 38 · 83 kW · 215 km
+     Abarth 500: 1 · 36 · 114 kW · 245 km
+     Volkswagen Golf: 2 · 32 · 100 kW · 225-230 km
+     Peugeot E-Traveller Business E: 1 · 29 · 100 kW · 210 km
+     Citroen Nuevo Citroën Ë-C3 ELÉ: 2 · 24 · 83 kW · 205-210 km
+     Citroen Ë-C3 Eléctrico YOU URB: 1 · 22 · 83 kW · 205 km
+     Citroen Ë-C3 Eléctrico 200 YOU: 1 · 17 · 83 kW · 205 km
+     Peugeot E-Expert Combi Electri: 1 · 14 · 100 kW · 220 km
+     Citroen C-Zero (Solo Stock): 1 · 13 · 49 kW · 100 km
+     Peugeot Partner Tepee Active E: 1 · 11 · 49 kW · 105 km
+     Peugeot ION: 1 · 10 · 49 kW · 100 km
+     Peugeot ION (Solo Stock): 1 · 10 · 35 kW · 150 km
+  Grupos antes de las reglas de WLTP y del corte: 2589; después: 2441 (359.051 matriculaciones)
+
+Versiones casi iguales juntadas (decisión del usuario, 28-nov-2026): mismo modelo, misma tracción (o las dos sin tracción conocida), consumo WLTP y autonomía WLTP a menos del 3 % entre sí (sobre el menor); los kW de la DGT no se usan ni para juntar ni para separar; no se juntan los de nombre propio ni los completados a mano.
+  Grupos antes: 2441; después: 1038 (1403 menos); resultantes de juntar: 542 (de 1945 grupos); ids viejos que apuntan a uno nuevo: 1443; matriculaciones: 359.051 (las mismas).
+  Con batería: 538 antes, 190 después; con carga máxima: 182 antes, 73 después (solo si coinciden en todos los miembros). Ids viejos descartados por coincidir con un grupo vivo: 3.
+  Grupos juntados con una potencia DGT muy distinta entre miembros (el mayor kW más de 1,5 veces el menor): 30 de 69 con rango de kW; la etiqueta de la página no enseña los kW de un grupo juntado con rango. Ejemplos: Aiways U5 60–150 kW; Alpine A290 78–160 kW; Alpine A290 78–130 kW.
+  El grupo juntado lleva la autonomía MENOR y el consumo MAYOR de sus miembros (prudente), los años en unión, la suma de unidades y la potencia del miembro con más matriculaciones (con su rango si hay varias); batería y carga solo si coinciden en todos.
+  Medida de la tolerancia (grupos que quedan; versiones del Tesla Model 3 en su año de matriculación con más opciones):
+     0 %: 2379 grupos · Model 3: 12 versiones en 2026
+     2 %: 1188 grupos · Model 3: 12 versiones en 2025
+     3 % (elegida): 1038 grupos · Model 3: 11 versiones en 2025
+     5 %: 864 grupos · Model 3: 11 versiones en 2025
+  Los 10 modelos con más versiones, antes → después de juntar:
+    Fiat 500: 59 → 18
+    BMW IX1 EDRIVE20: 38 → 8
+    Porsche Macan 4: 38 → 6
+    Renault ZOE: 33 → 10
+    Tesla Model 3: 32 → 18
+    Tesla Model Y: 29 → 15
+    BMW IX1 XDRIVE30: 29 → 3
+    BMW I4 EDRIVE40: 29 → 7
+    Mini Countryman E: 29 → 8
+    Volvo XC40: 28 → 8
+  Los 10 con más versiones después de juntar:
+    Tesla Model 3: 18
+    Fiat 500: 18
+    Tesla Model Y: 15
+    Ford Mustang Mach-E: 11
+    Renault ZOE: 10
+    Renault Megane E-Tech Electric: 9
+    Porsche Taycan 4S: 9
+    Hyundai Kona: 8
+    BMW IX1 EDRIVE20: 8
+    Kia EV6: 8
+
+  Marcas: 64 · modelos (marca + modelo): 462
+  Se agrupan sin mirar los códigos de homologación (variante y versión de la DGT, sin el sufijo de revisión «(1A)»): dos tipos con los mismos kW, autonomía y consumo son un grupo.
+  (TIPO_ITV viene relleno en 0 de las matriculaciones válidas; los códigos de homologación están en VARIANTE_ITV y VERSION_ITV.)
+  Grupos del mismo modelo con los mismos kW y autonomía, que solo se distinguen por el consumo: 578 (la página añade el consumo a la etiqueta)
+
+Limpieza del modelo (reglas medidas sobre los datos)
+  1. Se quita la marca repetida al principio del modelo («TOYOTA C-HR» → «C-HR»): 64.929 matriculaciones. Ejemplos:
+     BYD · BYD DOLPHIN SURF → DOLPHIN SURF (7440)
+     RENAULT · RENAULT 5 E-TECH ELECT → 5 E-TECH ELECT (6957)
+     BYD · BYD ATTO 2 → ATTO 2 (5836)
+     BYD · BYD SEAL → SEAL (5320)
+     TOYOTA · TOYOTA BZ4X → BZ4X (4302)
+     BYD · BYD DOLPHIN → DOLPHIN (3893)
+     TOYOTA · TOYOTA C-HR → C-HR (3747)
+     DEEPAL · DEEPAL S05 → S05 (2956)
+  2. Espacios normalizados y, si el texto viene todo en mayúsculas, «Model Y»: palabras de hasta 3 letras, o con cifras o puntos (BZ4X, EV3, ID.4), se dejan tal cual.
+  3. Las rarezas se dejan como vienen (cortes a 22 caracteres, nombres de cliente, la versión dentro del modelo): no se inventan nombres.
+
+Nombres comerciales propios (datos/coches_propios.json)
+  Entradas aplicadas: 2; sin grupo (error): 0
+  Toyota C-HR+ 4x4 · 167 kW · 500 km · 157 Wh/km · 2026 · 449 uds → Electric 350 AWD-i · 77 kWh · 4x4 · 72 kWh / 150 kW
+  Toyota C-HR+ 4x2 · 167 kW · 605 km · 134 Wh/km · 2026 · 3298 uds → Electric 250 · 77 kWh · 4x2 · 72 kWh / 150 kW
+
+Cruce con Open EV Data (batería y carga aproximadas; Open EV Data no trae la potencia del motor, así que no se cruza por kW)
+  Grupos cruzados: 2439 sin nombre propio → una sola coincidencia 536 · ambigua (varias baterías) 1406 · ninguna 497
+  Con batería: 538 de 2441 (propios 2 + aproximada 536); con carga: 182
+  Cociente consumo de Open EV (kWh/100 km × 10) ÷ WLTP de la DGT en pares sin ambigüedad de batería: n = 1076, p5 0,94, p25 1,01, mediana 1,05, p75 1,11, p95 1,25; banda aceptada 0.9 a 1.4
+  Marcas con más grupos sin cruzar: Mercedes-Benz 218/263 · Volkswagen 211/214 · Peugeot 171/180 · Audi 148/162 · Renault 95/118 · BMW 90/240 · Skoda 90/107 · Opel 89/89 · Volvo 78/81 · Tesla 72/72
+
+Tracción (4x4 = AWD, «Dual Motor», xDrive, 4MATIC, quattro, 4Motion, e-4ORCE; 4x2 = RWD, FWD, 2WD, sDrive, eDrive; si no se sabe, no se muestra: no se adivina)
+  La DGT no tiene ningún campo de tracción en el diseño de registro; solo la dice a veces el texto del modelo.
+  Grupos con tracción: 254 de 2441 (10,4 %): 4x4 138, 4x2 116
+  Según el origen: texto del modelo de la DGT 242 · lista propia 9 · Open EV Data (una sola coincidencia, todos los candidatos coinciden) 3
+  Marcas con más grupos sin tracción: Volkswagen 207 · Mercedes-Benz 188 · Peugeot 180 · Audi 145 · Renault 118 · Skoda 107 · Citroen 102 · BMW 96 · Porsche 90 · Opel 89
+
+Potencia KW_ITV por marca (no es comparable entre marcas: algunas homologan la potencia máxima y otras la de 30 minutos)
+  Grupos con menos de 60 kW: 183 de 2441
+    Renault: 87 de 118 grupos con < 60 kW (mediana 55 kW)
+    Hyundai: 52 de 69 grupos con < 60 kW (mediana 53 kW)
+    Kia: 38 de 48 grupos con < 60 kW (mediana 50 kW)
+    Mercedes-Benz: 3 de 263 grupos con < 60 kW (mediana 111 kW)
+    Leapmotor: 1 de 12 grupos con < 60 kW (mediana 160 kW)
+    Mobilize: 1 de 1 grupos con < 60 kW (mediana 37 kW)
+    Peugeot: 1 de 180 grupos con < 60 kW (mediana 100 kW)
+
+Ejemplos: Toyota y Tesla (tal como quedan; entre corchetes, los tipos ITV más frecuentes)
+  Tesla Model 3 · 208 kW · 410 km · 149 Wh/km · 2020,2021 · 225 uds [E1R / BB1N | E1R / BB1T1]
+  Tesla Model 3 · 208 kW · 450 km · 140 Wh/km · 2021 · 33 uds [E1LR / BGB1S5N | E1LR / BGB1S5T1]
+  Tesla Model 3 · 208 kW · 490 km · 144 Wh/km · 2022,2023,2024,2025 · 1978 uds [E6LR / BQB1S5N | E6LR / BGB1S5N | E6LR / BQB1S5T1]
+  Tesla Model 3 · 208 kW · 515 km · 132 Wh/km · 2023,2024,2025,2026 · 12.977 uds [H6LR / BFB1S5T1W | H6LR / BQB1S5T1 | H6LR / BQB1S5T1W]
+  Tesla Model 3 · 208 kW · 520 km · 138 Wh/km · 2025,2026 · 5823 uds [H6MR / BFB1S5T1W]
+  Tesla Model 3 · 208 kW · 535 km · 130 Wh/km · 2026 · 6967 uds [HB6MR / BFB6S5T1W | HB6MN / FB6S5T1W]
+  Tesla Model 3 · 208 kW · 570 km · 122 Wh/km · 2026 · 1143 uds [HB6MN / FB6S5T1W]
+  Tesla Model 3 · 208 kW · 640 km · 138 Wh/km · 2023 · 977 uds [E5LR / BQB1S5N | E5LR / BQB1S5T1]
+  Tesla Model 3 · 235 kW · 640 km · 136 Wh/km · 2024,2025,2026 · 145 uds [H5LR / PGB1S5T1W]
+  Tesla Model 3 · 235 kW · 690 km · 136 Wh/km · 2025,2026 · 105 uds [H5MN / GB1S5T1W | H5MR / PGB1S5T1W | H5MR / BGB1S5T1W]
+  Tesla Model 3 · 235 kW · 700 km · 125 Wh/km · 2024,2025 · 2655 uds [H5LR / PGB1S5T1W]
+  Tesla Model 3 · 235 kW · 750 km · 125 Wh/km · 2026 · 294 uds [H5MN / GB1S5T1W]
+  Tesla Model 3 · 235 kW · 750 km · 126 Wh/km · 2025,2026 · 1031 uds [H5MR / BGB1S5T1W | H5MR / PGB1S5T1W]
+  Tesla Model 3 · 239 kW · 410 km · 149 Wh/km · 2020 · 126 uds [E1R / BB1N | E1R / PB1N | E1R / BB1T1]
+  Tesla Model 3 · 239 kW · 440 km · 142 Wh/km · 2020,2021 · 214 uds [E6R / PB1S5N | E6R / PB1S5T1]
+  Tesla Model 3 · 239 kW · 450 km · 142 Wh/km · 2021,2022 · 237 uds [E6R / PGB1S5N | E6CR / PGB1S5N | E6CR / PQB1S5N]
+  Tesla Model 3 · 239 kW · 490 km · 144 Wh/km · 2021 · 11 uds [E6LR / PQB1S5N | E6LR / PGB1S5N]
+  Tesla Model 3 · 239 kW · 495 km · 144 Wh/km · 2021,2022 · 62 uds [E6LR / PGB1S5N | E6LR / PGB1S5T1]
+  Tesla Model 3 · 361 kW · 560 km · 160 Wh/km · 2020 · 220 uds [E3D / BB1N | E3D / BB1T1]
+  Tesla Model 3 · 366 kW · 560 km · 160 Wh/km · 2020 · 155 uds [E3D / BB1N | E3D / BB1T1]
+  Tesla Model 3 · 366 kW · 580 km · 148 Wh/km · 2020,2021,2022 · 1251 uds [E5CD / BQB1S5N | E5D / BGB1S5N | E3CD / BGB1S5N]
+  Tesla Model 3 · 366 kW · 600 km · 147 Wh/km · 2022,2023,2024,2025 · 2462 uds [E5LD / BQB1S5N | E5LD / BGB1S5N | E5LD / BQB1S5T1]
+  Tesla Model 3 · 366 kW · 615 km · 147 Wh/km · 2021,2022 · 1107 uds [E3LD / BGB1S5N | E5LD / BGB1S5N | E5LD / BQB1S5N]
+  Tesla Model 3 · 366 kW · 630 km · 140 Wh/km · 2023,2024,2025,2026 · 1863 uds [H5LD / BQB1S5T1 | H5LD / BFB1S5T1W | H5LD / BQB1S5T1W]
+  Tesla Model 3 · 366 kW · 640 km · 147 Wh/km · 2021 · 53 uds [E3LD / BGB1S5N | E3LD / BGB1S5T1]
+  Tesla Model 3 · 366 kW · 660 km · 143 Wh/km · 2025,2026 · 209 uds [H5MD / BFB1S5T1W | H5MA / FB1S5T1W]
+  Tesla Model 3 · 377 kW · 530 km · 166 Wh/km · 2020,2021 · 164 uds [E3D / PP2N]
+  Tesla Model 3 · 377 kW · 560 km · 165 Wh/km · 2022 · 26 uds [E3LD / PQP2S5N]
+  Tesla Model 3 · 377 kW · 565 km · 165 Wh/km · 2020,2021,2022 · 224 uds [E3LD / PGP2S5N | E3D / PP2S5N | E3LD / PQP2S5N]
+  Tesla Model 3 · 393 kW · 545 km · 165 Wh/km · 2022,2023 · 363 uds [E5LD / PZP2S5N]
+  Tesla Model 3 · 461 kW · 530 km · 167 Wh/km · 2024,2025,2026 · 250 uds [H5LD / PKP2S5T2W]
+  Tesla Model 3 · 461 kW · 570 km · 165 Wh/km · 2025,2026 · 70 uds [H5MD / PKP2S5T2W | H5MA / KP2S5T2W]
+  Tesla Model S · 421 kW · 625 km · 190 Wh/km · 2020,2021 · 68 uds [SA3 / EBS15N | SA3 / EBS25N]
+  Tesla Model S · 421 kW · 650 km · 185 Wh/km · 2020,2021 · 14 uds [SA3 / EBS15N | SA3 / EBS25N]
+  Tesla Model S · 504 kW · 635 km · 175 Wh/km · 2022,2023,2024,2025 · 127 uds [SB1D / B1T1S5M1C2]
+  Tesla Model S · 599 kW · 595 km · 193 Wh/km · 2020 · 22 uds [SA3 / EPS15N]
+  Tesla Model S · 932 kW · 600 km · 187 Wh/km · 2022,2023,2024,2025,2026 · 105 uds [SB1T / B1T1S5M2C2]
+  Tesla Model S · 932 kW · 610 km · 180 Wh/km · 2025,2026 · 13 uds [SB1T / B1T1S5M2N]
+  Tesla Model X · 421 kW · 505 km · 226 Wh/km · 2020,2021 · 84 uds [XA3 / EBX17T | XA3 / EBX16T | XA3 / EBX15T]
+  Tesla Model X · 421 kW · 560 km · 215 Wh/km · 2020,2021 · 21 uds [XA3 / EBX17T | XA3 / EBX15T | XA3 / EBX16T]
+  Tesla Model X · 504 kW · 575 km · 191 Wh/km · 2023,2024,2025,2026 · 157 uds [XB1D / B1T2S6M1C4 | XB1D / B1T2S7M1C4 | XB1D / B1T2S5M1C4]
+  Tesla Model X · 599 kW · 485 km · 236 Wh/km · 2020,2021 · 33 uds [XA3 / EPX16T | XA3 / EPX17T | XA3 / EPX15T]
+  Tesla Model X · 932 kW · 545 km · 208 Wh/km · 2022,2023,2024,2025,2026 · 142 uds [XB1T / B1T2S6M2C3]
+  Tesla Model Y · 220 kW · 430 km · 157 Wh/km · 2022,2023,2024,2025 · 666 uds [Y6LR / BZB3S5T3 | Y7CR / BVB3S5T3 | Y7CR / BVB3S5T3X]
+  Tesla Model Y · 220 kW · 455 km · 148 Wh/km · 2025 · 30 uds [Y6LR / BHB3S5T3X]
+  Tesla Model Y · 220 kW · 455 km · 157 Wh/km · 2022,2023,2024,2025 · 4264 uds [Y6LR / BZB3S5T3 | Y7CR / BVB3S5T3X | Y7CR / BVB3S5T3]
+  Tesla Model Y · 220 kW · 500 km · 139 Wh/km · 2025 · 950 uds [YS6MR / BHB3S5T3X]
+  Tesla Model Y · 220 kW · 505 km · 138 Wh/km · 2026 · 49 uds [YB6MN / HB5S5T3X]
+  Tesla Model Y · 220 kW · 535 km · 131 Wh/km · 2025,2026 · 2474 uds [YB6MR / BHB5S5T3X | YB6MN / HB5S5T3X]
+  Tesla Model Y · 220 kW · 620 km · 142 Wh/km · 2025 · 1504 uds [YS5LR / BHB3S5T3X]
+  Tesla Model Y · 220 kW · 655 km · 127 Wh/km · 2026 · 214 uds [YB8LR / BHB5S5T3X | YB8LN / HB5S5T3X]
+  Tesla Model Y · 235 kW · 430 km · 157 Wh/km · 2023,2024,2025 · 149 uds [Y7CR / PJB3S5T3X | Y7CR / PZB3S5T3 | Y7CR / PZB3S5T3X]
+  Tesla Model Y · 235 kW · 455 km · 157 Wh/km · 2023,2024,2025 · 1874 uds [Y7CR / PJB3S5T3X | Y7CR / PZB3S5T3 | Y7CR / PZB3S5T3X]
+  Tesla Model Y · 255 kW · 430 km · 157 Wh/km · 2024 · 14 uds [Y7CR / PJB3S5T3X]
+  Tesla Model Y · 255 kW · 455 km · 157 Wh/km · 2024,2025 · 399 uds [Y7CR / PJB3S5T3X | Y6LR / BVB3S5T3X]
+  Tesla Model Y · 255 kW · 500 km · 139 Wh/km · 2025,2026 · 124 uds [YS6MR / BJB3S5T3X | YS6MR / BHB3S5T3X | YS5MR / BJB3S5T3X]
+  Tesla Model Y · 255 kW · 565 km · 155 Wh/km · 2024,2025 · 228 uds [Y5LR / BVB3S5T3X | Y5LR / BJB3S5T3X | Y5LR / BLB3S5T3X]
+  Tesla Model Y · 255 kW · 600 km · 149 Wh/km · 2024,2025 · 1703 uds [Y5LR / BLB3S5T3X | Y5LR / BJB3S5T3X | Y5LR / BVB3S5T3X]
+  Tesla Model Y · 255 kW · 605 km · 140 Wh/km · 2026 · 749 uds [YS8LR / BJB3S5T3X | YS8LN / JB3S5T3X]
+  Tesla Model Y · 255 kW · 620 km · 142 Wh/km · 2025,2026 · 48 uds [YS5LR / BJB3S5T3X]
+  Tesla Model Y · 255 kW · 660 km · 142 Wh/km · 2025,2026 · 477 uds [YS5MR / BJB3S5T3X | YS5MN / JB3S5T3X]
+  Tesla Model Y · 378 kW · 505 km · 169 Wh/km · 2021,2022 · 354 uds [Y5CD / BZB3S5T3]
+  Tesla Model Y · 378 kW · 535 km · 169 Wh/km · 2022,2023,2024,2025,2026 · 4562 uds [Y5LD / BVB3S5T3 | Y5LD / BZB3S5T3 | Y5LD / BVB3S5T3X]
+  Tesla Model Y · 378 kW · 540 km · 169 Wh/km · 2022,2024 · 267 uds [Y5LD / BZB3S5T3]
+  Tesla Model Y · 378 kW · 570 km · 153 Wh/km · 2025,2026 · 236 uds [YS5LD / BHB3S5T3X]
+  Tesla Model Y · 378 kW · 585 km · 148 Wh/km · 2025,2026 · 695 uds [YS5LD / BHB3S5T3X]
+  Tesla Model Y · 378 kW · 600 km · 159 Wh/km · 2025,2026 · 810 uds [YS5MD / BHB3S5T3X | YS5MD / BHB3S7T3X | YS5MA / HB3S5T3X]
+  Tesla Model Y · 378 kW · 630 km · 149 Wh/km · 2026 · 981 uds [YS5MD / BHB3S5T3X | YS5MA / HB3S5T3X | YS5MD / BHB3S7T3X]
+  Tesla Model Y · 385 kW · 600 km · 156 Wh/km · 2026 · 29 uds [YS5MA / MB3S5T3X | YS5MA / MB3S7T3X]
+  Tesla Model Y · 385 kW · 620 km · 151 Wh/km · 2026 · 214 uds [YS5MA / MB3S5T3X | YS5MA / MB3S7T3X]
+  Tesla Model Y · 393 kW · 515 km · 173 Wh/km · 2022,2023,2024,2025 · 971 uds [Y5LD / PZP4S5T3 | Y5LD / PVP4S5T3 | Y5LD / PVP4S5T3X]
+  Tesla Model Y · 461 kW · 580 km · 162 Wh/km · 2025,2026 · 449 uds [YS5MD / PKP4S5T3X | YS5MA / KP4S5T3X]
+  Toyota BZ4X · 80 kW · 415 km · 179 Wh/km · 2022,2023,2024,2025,2026 · 75 uds · 64 kWh / 147 kW (aprox.) [YEAM15 / YEAM15L-MWDHSW | YEAM15 / YEAM15L-MWDPSW]
+  Toyota BZ4X · 80 kW · 420 km · 178 Wh/km · 2023,2024,2025 · 96 uds · 64 kWh / 147 kW (aprox.) [YEAM15 / YEAM15L-MWDPSW]
+  Toyota BZ4X · 80 kW · 420 km · 179 Wh/km · 2023,2024 · 11 uds · 64 kWh / 147 kW (aprox.) [YEAM15 / YEAM15L-MWDPSW]
+  Toyota BZ4X · 80 kW · 460 km · 161 Wh/km · 2023,2024,2025 · 18 uds · 64 kWh / 147 kW (aprox.) [YEAM15 / YEAM15L-MWDPSW]
+  Toyota BZ4X · 80 kW · 460 km · 162 Wh/km · 2024,2025 · 17 uds · 64 kWh / 147 kW (aprox.) [YEAM15 / YEAM15L-MWDPSW]
+  Toyota BZ4X · 80 kW · 465 km · 161 Wh/km · 2023,2024,2025 · 61 uds · 64 kWh / 147 kW (aprox.) [YEAM15 / YEAM15L-MWDPSW]
+  Toyota BZ4X · 150 kW · 445 km · 166 Wh/km · 2023,2024 · 143 uds · 64 kWh / 147 kW (aprox.) [XEAM10 / XEAM10L-MWDPSW]
+  Toyota BZ4X · 150 kW · 500 km · 148 Wh/km · 2024,2025 · 22 uds · 64 kWh / 147 kW (aprox.) [XEAM10 / XEAM10L-MWDPSW]
+  Toyota BZ4X · 150 kW · 505 km · 146 Wh/km · 2023,2024,2025 · 112 uds · 64 kWh / 147 kW (aprox.) [XEAM10 / XEAM10L-MWDPSW | XEAM10 / XEAM10L-MWDMSW]
+  Toyota BZ4X · 150 kW · 505 km · 147 Wh/km · 2022,2023,2024,2025,2026 · 358 uds · 64 kWh / 147 kW (aprox.) [XEAM10 / XEAM10L-MWDPSW]
+  Toyota BZ4X · 150 kW · 515 km · 144 Wh/km · 2024,2025,2026 · 2219 uds · 64 kWh / 147 kW (aprox.) [XEAM10 / XEAM10L-MWDMSW]
+  Toyota BZ4X · 167 kW · 470 km · 159 Wh/km · 2026 · 39 uds · 64 kWh / 147 kW (aprox.) [XEAM15 / XEAM15L-MWDHQW]
+  Toyota BZ4X · 167 kW · 570 km · 139 Wh/km · 2025,2026 · 1084 uds · 64 kWh / 147 kW (aprox.) [XEAM11 / XEAM11L-MWDMQW]
+  Toyota C-HR+ 4x4 · 167 kW · 500 km · 157 Wh/km · 2026 · 449 uds → Electric 350 AWD-i · 77 kWh · 4x4 · 72 kWh / 150 kW [XEKM15 / XEKM15L-TWDHLW]
+  Toyota C-HR+ 4x2 · 167 kW · 605 km · 134 Wh/km · 2026 · 3298 uds → Electric 250 · 77 kWh · 4x2 · 72 kWh / 150 kW [XEKM10 / XEKM10L-TWDMLW]
+  Toyota Proace · 100 kW · 310 km · 271 Wh/km · 2021,2022,2023,2024 · 36 uds [Z / ZKXZ-P7800L | Z / ZKXZ-N7700N | Z / ZKXZ-N7700L]
+  Toyota Proace · 100 kW · 315 km · 269 Wh/km · 2021,2022,2023,2024 · 41 uds [Z / ZKXZ-N7700L | Z / ZKXZ-N7800N]
+  Toyota Proace · 100 kW · 315 km · 270 Wh/km · 2022,2024,2025 · 14 uds [Z / ZKXZ-N7700L | Z / ZKXZ-N7700N]
+  Toyota Proace · 100 kW · 335 km · 248 Wh/km · 2025,2026 · 23 uds [S / ZKUZ-57B0GN | S / ZKUZ-57B0EL | S / ZKUZ-57B0FN]
+  Toyota Proace · 100 kW · 340 km · 244 Wh/km · 2025,2026 · 21 uds [S / ZKUZ-57B0FL]
+  Toyota Proace · 100 kW · 340 km · 246 Wh/km · 2025,2026 · 30 uds [S / ZKUZ-57B0FN | S / ZKUZ-57B0GN]
+  Toyota Proace City Verso Elec · 100 kW · 275 km · 201 Wh/km · 2022,2023,2024,2025 · 29 uds [Z / ZKXZ-A7U000]
+  Toyota Proace City Verso Elec · 100 kW · 275 km · 203 Wh/km · 2022,2023,2024,2025 · 25 uds [Z / ZKXZ-A7U000]
+  Toyota Proace City Verso Elec · 100 kW · 330 km · 189 Wh/km · 2025,2026 · 115 uds [M / ZKUZ-57A0EB]
+  Toyota Proace City Verso Elec · 100 kW · 335 km · 185 Wh/km · 2025,2026 · 26 uds [M / ZKUZ-57A0CA | M / ZKUZ-57A0CB]
+  Toyota Proace City Verso Elec · 100 kW · 340 km · 183 Wh/km · 2024,2025,2026 · 34 uds [M / ZKUZ-57A0CA]
+  Toyota Proace City Verso Elec · 100 kW · 340 km · 184 Wh/km · 2025,2026 · 136 uds [M / ZKUZ-57A0CA]
+
+Fichero: 225,2 KB · lectura y proceso en 29 s.
+Se regenera a mano: node tools/matriculaciones.mjs (la caché de zips queda fuera del repo; --refrescar vuelve a bajarlos).

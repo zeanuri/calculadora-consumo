@@ -10,6 +10,7 @@ import { URL as SERVICIOS, PAGOS, PAGO_DEFECTO } from "./contrato.js";
 import { planificar, cambiarParada, alternativas } from "./carga.js";
 import { indexarOperadores, cargadoresDeCenso } from "./censo.js";
 import { masa, MODOS } from "./motor.js";
+import { escalarCurva } from "./coche.js";
 import { evaluarViaje } from "./veredicto.js";
 import { obtenerTrayecto as obtenerTrayectoReal, MAX_POR } from "./ruta.js";
 import { obtenerMeteo as obtenerMeteoReal, meteoManual } from "./meteo.js";
@@ -77,6 +78,8 @@ export function normalizarEntrada(e, ahoraMs = Date.now()) {
     equipajeKg: numeroEn(e.equipajeKg, "Equipaje", { min: 0, max: 1000, defecto: 50 }),
     minimo: numeroEn(e.minimo, "Llegar con al menos", { min: 0, max: 100, defecto: 0 }),
     factorConsumo: numeroEn(e.factorConsumo, "Factor de consumo", { min: 0.5, max: 2, defecto: 1 }),
+    // nombre del coche («Mi coche»): solo sirve para el texto del resultado
+    coche: typeof e.coche === "string" && e.coche.trim() ? e.coche.replace(/\s+/g, " ").trim() : null,
     meteoManual: e.meteoManual ?? null,
   };
   if (!finito(r.salidaMs)) throw new ErrorCalculo("Falta la fecha y la hora de salida.");
@@ -249,7 +252,7 @@ function argumentosPlan(viaje, estado, id, datos) {
   const t = viaje.trayectos.find((x) => x.id === id);
   // Escenario del plan (usuario, 28-nov): el tiempo PREVISTO (central), no «más frío y viento»; el margen del 10 % hace de colchón
   const soc0 = id === "ida" ? t.evaluacion.central.socNodo[0] : estado.ida.llegadaPct;
-  const args = { tramos: t.tramos, escenario: t.evaluacion.central, soc0, cargadores: cargadoresDelPlan(datos), curva: datos.curva, pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
+  const args = { tramos: t.tramos, escenario: t.evaluacion.central, soc0, cargadores: cargadoresDelPlan(datos), curva: escalarCurva(datos.curva, datos.cargaMaxKw), pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
   // La vuelta, si no tiene plan con las reglas normales, empieza con una carga en el destino de la ida (= su origen)
   if (id === "vuelta") {
     const d = viaje.trayectos.find((x) => x.id === "ida")?.a;
@@ -270,7 +273,8 @@ function planVuelta(viaje, estado, datos, previa) {
 /**
  * Plan de carga de un viaje ya calculado, sin volver a pedir nada a los servicios: cada trayecto se planifica con el escenario
  * central (el tiempo previsto). La vuelta sale con el % con el que acaba el plan de la ida; si la ida no tiene plan, la vuelta
- * queda con sinPlan "ida". `datos` = { cargadores, curva, P, censo?, sinCenso? } (lo de `cargarDatosCarga` más P). `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
+ * queda con sinPlan "ida". `datos` = { cargadores, curva, P, cargaMaxKw?, censo?, sinCenso? } (lo de `cargarDatosCarga` más P, que lleva la batería de «Mi coche», y `cargaMaxKw`,
+ * su potencia máxima de carga: escala la curva respecto de los 150 kW del C-HR+; sin ella, la curva tal cual). `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
  * → { pago, ida: plan, vuelta: plan | null } (forma del plan en carga.js).
  */
 export function planificarViaje(viaje, datos, { pago = PAGO_DEFECTO, previo } = {}) {

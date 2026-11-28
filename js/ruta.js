@@ -15,6 +15,13 @@ export const AVISO_RESERVA = "Altitud de reserva (Open-Meteo): el servicio de al
   + "el desnivel puede ser algo menos preciso";
 export const MAX_RUTAS_CACHE = 10;
 export const MAX_POR = 2;                // puntos intermedios («Pasando por») como mucho
+// Límites del servidor público de Valhalla (FOSSGIS), medidos el 28-nov-2026; fuentes y tabla en docs/CONTRATO.md § Ruta.
+export const MAX_RUTA_LINEA_KM = 1500;   // /route: suma de las distancias en línea recta entre los puntos (error 154)
+export const MAX_EDGE_WALK_KM = 1000;    // /trace_attributes con edge_walk: distancia de la forma (error 154)
+export const MAX_MAP_SNAP_KM = 200;      // /trace_attributes con map_snap: distancia de la forma (error 154)
+export const MAX_FORMA_PUNTOS = 16000;   // /trace_attributes: puntos de la forma (error 153)
+export const TROZO_KM = 150;             // trozos de la forma cuando no cabe entera (bajo el límite de map_snap, con holgura)
+const MARGEN_MAP_SNAP = 0.95;            // map_snap de la forma entera solo si queda holgada bajo su límite (si no, por trozos)
 const ESPERAS_REINTENTO = [2000, 5000, 15000];   // 5xx y fallos de red
 const ESPERAS_429 = [5000, 15000, 45000];        // 429 (Open-Meteo limita por minuto)
 const RADIO_TIERRA_M = 6371008.8;
@@ -68,6 +75,24 @@ export function decodificarPolyline(texto, precision = 6) {
     lat += siguiente();
     lon += siguiente();
     out.push([lat / factor, lon / factor]);
+  }
+  return out;
+}
+
+// [[lat, lon], ...] → polyline codificada (inversa de decodificarPolyline)
+export function codificarPolyline(pts, precision = 6) {
+  const factor = 10 ** precision;
+  let lat0 = 0, lon0 = 0, out = "";
+  const numero = (v) => {
+    let x = v < 0 ? -v * 2 - 1 : v * 2;
+    let t = "";
+    while (x >= 0x20) { t += String.fromCharCode((0x20 | (x % 32)) + 63); x = Math.floor(x / 32); }
+    return t + String.fromCharCode(x + 63);
+  };
+  for (const [la, lo] of pts) {
+    const a = Math.round(la * factor), b = Math.round(lo * factor);
+    out += numero(a - lat0) + numero(b - lon0);
+    lat0 = a; lon0 = b;
   }
   return out;
 }
@@ -393,12 +418,34 @@ function senalTiempo(ms) {
     ? AbortSignal.timeout(ms) : undefined;
 }
 
+export const MENSAJE_LIMITE_RUTA = `El servicio público de rutas no calcula trayectos tan largos: la suma de las distancias en línea recta entre origen, puntos intermedios y destino no puede pasar de ${MAX_RUTA_LINEA_KM} km. Acorta el viaje o quita algún punto intermedio.`;
+
+const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+/**
+ * Comprueba ANTES de llamar a Valhalla que el recorrido cabe en el límite del servidor público (1.500 km de suma en línea recta
+ * entre origen, puntos intermedios y destino). Sin puntos intermedios no se llega nunca (España mide unos 1.000 km en línea recta).
+ * → los km medidos; si no cabe, ErrorRuta en castellano.
+ */
+export function comprobarLimiteRuta(origen, por, destino) {
+  const puntos = [origen, ...por, destino].map((p) => [p.lat, p.lon]);
+  let m = 0;
+  for (let i = 1; i < puntos.length; i++) m += haversineM(puntos[i - 1], puntos[i]);
+  const km = m / 1000;
+  if (km > MAX_RUTA_LINEA_KM * 0.995) {
+    throw new ErrorRuta(`El servicio público de rutas no calcula trayectos tan largos: este suma unos ${miles(km)} km en línea recta entre origen, `
+      + `puntos intermedios y destino, y el límite es de ${miles(MAX_RUTA_LINEA_KM)} km. Acorta el viaje o quita algún punto intermedio.`, "valhalla");
+  }
+  return km;
+}
+
 function mensajeValhalla(status, cuerpo) {
   const codigo = cuerpo && typeof cuerpo === "object" ? cuerpo.error_code : undefined;
   if (codigo === 171) return "No hay una carretera transitable cerca del origen o del destino. Prueba con otro punto.";
   if (codigo === 170 || codigo === 442 || codigo === 443) {
     return "No hay ruta por carretera entre esos dos puntos (¿hay un ferri o una isla por medio?).";
   }
+  if (codigo === 154) return MENSAJE_LIMITE_RUTA;
   const detalle = cuerpo && typeof cuerpo === "object" && cuerpo.error ? ` (${cuerpo.error})` : "";
   return `El servicio de rutas no ha podido calcular el trayecto${detalle}.`;
 }
@@ -464,24 +511,93 @@ const ATRIBUTOS = [
   "edge.begin_shape_index", "edge.end_shape_index", "shape",
 ];
 
-async function pedirAtributos(forma, ctx) {
-  const cuerpo = (metodo) => ({
+// trace_attributes de una forma con un método de casado (edge_walk | map_snap)
+function pedirTraza(forma, metodo, ctx) {
+  return pedirValhalla("/trace_attributes", {
     encoded_polyline: forma,
     costing: "auto",
     costing_options: { auto: { use_ferry: 0 } },
     units: "kilometers",
     shape_match: metodo,
     filters: { attributes: ATRIBUTOS, action: "include" },
-  });
+  }, ctx);
+}
+
+const esFalloDeForma = (err) => err instanceof ErrorRuta && err.causa?.status === 400;
+const cabe = (km, puntos, limiteKm, margen = 1) => km <= limiteKm * margen && puntos <= MAX_FORMA_PUNTOS;
+
+// Un trozo: edge_walk (exige que la forma sea exactamente la del grafo); si da 400, map_snap la ajusta
+async function trazaDeTrozo(forma, metodoDeEntrada, ctx) {
   try {
-    return await pedirValhalla("/trace_attributes", cuerpo("edge_walk"), ctx);
+    return await pedirTraza(forma, metodoDeEntrada, ctx);
   } catch (err) {
-    // edge_walk exige que la forma sea exactamente la del grafo; si falla con un 400, map_snap la ajusta
-    if (err instanceof ErrorRuta && err.causa?.status === 400) {
-      return pedirValhalla("/trace_attributes", cuerpo("map_snap"), ctx);
-    }
-    throw err;
+    if (!esFalloDeForma(err) || metodoDeEntrada !== "edge_walk") throw err;
+    return pedirTraza(forma, "map_snap", ctx);
   }
+}
+
+/**
+ * Atributos de las aristas de una forma que no cabe entera en trace_attributes (más de 1.000 km, más de 16.000 puntos) o que edge_walk
+ * no casa (típico con un punto «through»: la ruta da una vuelta a la manzana y pasa dos veces por el mismo sitio). Se piden por trozos
+ * de ≤ TROZO_KM km, uno detrás de otro: edge_walk y, si un trozo no casa, map_snap de ese trozo (cabe en sus 200 km).
+ * Unión sin duplicar: cada trozo, salvo el último, pierde su última arista (puede venir cortada) y el siguiente empieza donde esa arista
+ * empezaba, en un nodo del grafo; las posiciones begin/end_shape_index se reindexan sobre la forma unida.
+ * → { edges, shape } con la misma forma que la respuesta de trace_attributes.
+ */
+export async function atributosPorTrozos(pts, ctx) {
+  const cum = distanciasAcumuladas(pts);
+  const ultimo = pts.length - 1;
+  const forma = [], edges = [];
+  let inicio = pts[0], dInicio = 0, desde = Math.min(1, ultimo);
+  for (let guarda = 0; guarda < 2000; guarda++) {
+    let hasta = desde;
+    while (hasta < ultimo && cum[hasta + 1] - dInicio <= TROZO_KM * 1000) hasta++;
+    const esUltimo = hasta >= ultimo;
+    const r = await trazaDeTrozo(codificarPolyline([inicio, ...pts.slice(desde, hasta + 1)]), "edge_walk", ctx);
+    if (!Array.isArray(r?.edges) || !r.edges.length || typeof r.shape !== "string") {
+      throw new ErrorRuta("El servicio de rutas no ha devuelto los límites de velocidad del trayecto.", "valhalla", r);
+    }
+    const cs = decodificarPolyline(r.shape);
+    const dcs = distanciasAcumuladas(cs);
+    let corte = cs.length - 1, guardadas = r.edges;
+    if (!esUltimo && r.edges.length >= 2) {
+      const c = r.edges[r.edges.length - 1].begin_shape_index;
+      // la unión avanza: el nodo de corte queda por delante del inicio del trozo
+      if (c >= 1 && c < cs.length && dInicio + dcs[c] > dInicio + 1) { corte = c; guardadas = r.edges.slice(0, -1); }
+    }
+    const base = forma.length ? forma.length - 1 : 0;
+    forma.push(...(forma.length ? cs.slice(1, corte + 1) : cs.slice(0, corte + 1)));
+    for (const e of guardadas) edges.push({ ...e, begin_shape_index: e.begin_shape_index + base, end_shape_index: e.end_shape_index + base });
+    if (esUltimo) break;
+    // el trozo siguiente empieza en el nodo de corte y sigue por los vértices de la forma original que quedan por delante
+    dInicio += dcs[corte];
+    inicio = cs[corte];
+    desde = cum.findIndex((d, i) => i > 0 && d > dInicio + 0.5);
+    if (desde < 0) desde = ultimo;
+  }
+  return { edges, shape: codificarPolyline(forma) };
+}
+
+async function pedirAtributos(formaCodificada, ctx) {
+  const pts = decodificarPolyline(formaCodificada);
+  const km = distanciasAcumuladas(pts)[pts.length - 1] / 1000;
+  // Lo de siempre: un edge_walk de la forma entera (hasta 1.000 km y 16.000 puntos). Si el servidor aun así la rechaza (400), se sigue más abajo.
+  if (cabe(km, pts.length, MAX_EDGE_WALK_KM)) {
+    try {
+      return await pedirTraza(formaCodificada, "edge_walk", ctx);
+    } catch (err) {
+      if (!esFalloDeForma(err)) throw err;
+      // edge_walk no la casa. Con una forma de ≤ 200 km, map_snap la ajusta entera (como antes)
+      if (cabe(km, pts.length, MAX_MAP_SNAP_KM, MARGEN_MAP_SNAP)) {
+        try {
+          return await pedirTraza(formaCodificada, "map_snap", ctx);
+        } catch (err2) {
+          if (!esFalloDeForma(err2)) throw err2;
+        }
+      }
+    }
+  }
+  return atributosPorTrozos(pts, ctx);
 }
 
 // Altitud de todos los nodos de 250 m con Valhalla /height (una petición; lotes de 5.000 si hiciera falta).
@@ -654,7 +770,7 @@ function guardarCache(clave, res, alm) {
 
 // ------------------------------------------------------------------------------------------ API
 
-const CODIGOS_SIN_RUTA = new Set([154, 170, 171, 442, 443]);   // sin ruta, sin carretera cerca o ruta demasiado larga
+const CODIGOS_SIN_RUTA = new Set([170, 171, 442, 443]);   // sin ruta o sin carretera cerca (el 154, ruta demasiado larga, no es culpa de un punto: mensajeValhalla)
 
 function nombresPor(por, indices) {
   const n = indices.map((i) => `«${por[i].nombre || `punto intermedio ${i + 1}`}»`);
@@ -706,6 +822,7 @@ export async function obtenerTrayecto(origen, destino, { fetch = globalThis.fetc
       throw new ErrorRuta(`El punto intermedio ${i + 1} no tiene coordenadas válidas.`, "valhalla");
     }
   });
+  comprobarLimiteRuta(origen, por, destino);   // antes de llamar: el límite del servidor, en castellano
   const alm = almacen(cache);
   const clave = claveRuta(origen, destino, por);
   const guardada = leerCache(clave, alm);

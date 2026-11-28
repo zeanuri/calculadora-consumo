@@ -787,7 +787,11 @@ test("Valhalla /height: más de 5.000 puntos se trocean en lotes de 5.000", asyn
     const u = String(url), cuerpo = init.body ? JSON.parse(init.body) : null;
     llamadas.push({ url: u, cuerpo });
     if (u.endsWith("/route")) return new Response(JSON.stringify({ trip: { summary: { length: 1300 }, legs: [{ shape: forma }] } }));
-    if (u.endsWith("/trace_attributes")) return new Response(JSON.stringify({ shape: forma, edges }));
+    // una ruta de 1.300 km no cabe en un edge_walk (1.000 km): la forma va por trozos y cada trozo se devuelve tal cual, con una arista
+    if (u.endsWith("/trace_attributes")) {
+      const n = decodificarPolyline(cuerpo.encoded_polyline).length;
+      return new Response(JSON.stringify({ shape: cuerpo.encoded_polyline, edges: [{ ...edges[0], end_shape_index: n - 1 }] }));
+    }
     if (u.endsWith("/height")) return new Response(JSON.stringify({ height: cuerpo.shape.map((p) => Math.round(p.lat * 10)) }));
     return new Response("?", { status: 404 });
   };
@@ -796,7 +800,7 @@ test("Valhalla /height: más de 5.000 puntos se trocean en lotes de 5.000", asyn
   const nodos = r.tramos.length + 1;
   assert.ok(nodos > 5000, `${nodos} nodos`);
   assert.deepEqual(alturas.map((l) => l.cuerpo.shape.length), [LOTE_ALTURA, nodos - LOTE_ALTURA]);
-  assert.equal(llamadas.length, 4);
+  assert.equal(llamadas.length, 1 + llamadas.filter((l) => l.url.endsWith("/trace_attributes")).length + 2);
   assert.ok(!r.avisos.includes(AVISO_RESERVA));
   assert.ok(Math.abs(r.tramos[0].alt - 400) < 2 && Math.abs(r.tramos.at(-1).alt - 517) < 2);
   assert.ok(r.tramos.every((x, i, v) => i === 0 || x.alt >= v[i - 1].alt - 1e-9), "la altura del segundo lote engancha con la del primero");

@@ -1,6 +1,9 @@
 // Constantes compartidas de la Calculadora de Consumo. Solo las cambia el principal (ver docs/CONTRATO.md).
 
 export const TRAMO_M = 250;
+
+// Mínimo de autonomía WLTP para entrar en el listado de coches (decisión del usuario, 28-nov-2026): por debajo, el coche no puede usar la app.
+export const AUTONOMIA_MIN_WLTP_KM = 250;
 export const PREFIJO = "calcConsumo:";
 export const ZONA = "Europe/Madrid";
 export const DIAS_PREVISION = 15;

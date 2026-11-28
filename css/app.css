@@ -70,6 +70,19 @@ button, input, select { font: inherit; color: inherit; }
 .resultado { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .resultado:focus { outline: none; }
 
+/* ---------------------------------------------------------------- Mi coche (ficha: línea compacta o ficha abierta) */
+.coche { flex: 0 0 auto; width: 100%; box-sizing: border-box; gap: 8px; }
+.coche-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: 14px; color: var(--texto-2); min-width: 0; }
+.coche-cambiar { min-height: 32px; }
+.coche-linea #coche-texto { min-width: 0; overflow-wrap: anywhere; }
+.coche:has(#coche-ficha[hidden]) { padding-top: 8px; padding-bottom: 8px; }
+.coche-ficha { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.coche-ficha h2 { font-size: 17px; font-weight: 600; }
+.coche-subtitulo { font-size: 15px; font-weight: 600; margin-top: 4px; }
+.coche-ficha .fila-botones { align-items: center; }
+.coche-origen { margin-top: -4px; }
+.coche-falta { font-size: 14px; }
+
 /* ---------------------------------------------------------------- campos */
 .campo, .grupo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .grupo { margin: 0; padding: 0; border: 0; }
@@ -240,6 +253,8 @@ select:focus-visible { border-color: var(--azul); }
   border-radius: 8px; background: #fff; cursor: pointer; overflow-wrap: anywhere;
 }
 .alternativa:hover { background: var(--azul-claro); border-color: var(--azul); }
+.navegacion { display: flex; flex-direction: column; gap: 8px; }
+.boton-mapa { width: 100%; text-align: left; line-height: 1.3; padding: 8px 16px; overflow-wrap: anywhere; }
 .nota-plan { margin-top: 0; }
 .nota-censo { margin-top: 0; }
 .informar { display: inline-block; margin: 4px 0 0; font-size: 13px; color: var(--azul); }
@@ -321,3 +336,6 @@ select:focus-visible { border-color: var(--azul); }
   .detalle td::before { content: attr(data-etiqueta) ": "; color: var(--texto-3); font-weight: 400; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* «Mi coche» obligatorio la primera vez */
+.aviso-coche { margin: 0 0 .75rem; padding: .6rem .75rem; border-left: 4px solid currentColor; font-weight: 600; }

@@ -1,0 +1,49 @@
+Informe de datos/coches.json · 2026-11-28
+Fuente: Open EV Data (https://github.com/KilowattApp/open-ev-data), https://raw.githubusercontent.com/KilowattApp/open-ev-data/master/data/ev-data.json
+Licencia: MIT (atribución obligatoria: debe verse en la página). Fichero publicado: 2025-04-12T15:03:50.025Z.
+
+Totales
+  Vehículos en la fuente: 1321
+  Versiones de coche guardadas: 1282 (antes: 1282)
+  Marcas: 69 · modelos (marca + modelo): 812
+  Sin consumo medio (no dan factor): 0
+  Con la versión vacía (en la página se ofrece el año): 697
+
+Potencia de carga
+  Con potencia real: 715
+  Sin potencia real (cargaMaxKw = null): 567
+    igual a la batería (relleno): 567
+
+Descartadas
+  Total: 39
+    no es un coche: 39
+    sin marca o modelo: 0
+    sin batería útil: 0
+    duplicado exacto: 0
+    minúsculas con equivalente en mayúsculas: 0
+    cubierto por la lista propia: 0
+  Entradas con modelo y versión sin mayúsculas y sin equivalente con ellas (se dejan tal como vienen): 498
+  El mismo coche (marca + modelo + versión + año) con cifras distintas: 2
+
+Versiones por año
+  2010: 2
+  2011: 6
+  2012: 3
+  2013: 13
+  2014: 12
+  2015: 17
+  2016: 23
+  2017: 32
+  2018: 22
+  2019: 54
+  2020: 145
+  2021: 183
+  2022: 220
+  2023: 294
+  2024: 215
+  2025: 41
+
+Lista propia (datos/coches_propios.json): 1 coche; manda sobre Open EV Data cuando coinciden marca + modelo + versión.
+  Toyota C-HR+ Advance: EV Database, https://ev-database.org/uk/car/3394/Toyota-C-HRplus-77-kWh (C-HR+ 77 kWh FWD: batería útil 72 kWh; «Vehicle Consumption» 272 Wh/mi = 169 Wh/km); carga máxima 150 kW, la de datos/curva_carga.json (2026-11-28)
+
+Se regenera a mano: node tools/coches.mjs (sin tarea programada).

@@ -5,7 +5,7 @@
 //  · lo que queda al llegar se redondea hacia ABAJO («Llegas con 38 %» si hay 38,9);
 //  · lo que hace falta (salir con N %, hueco) hacia ARRIBA, y un hueco mayor que 0 nunca sale «0 %».
 // «Llegar» = al llegar no bajar del mínimo del usuario y, en ningún punto, no bajar del margen en ruta (MARGEN_RUTA).
-import { ADVERSO, MARGEN_RUTA, RADIO_CARGA_DESTINO_KM } from "./contrato.js";
+import { ADVERSO, MARGEN_RUTA, RADIO_CARGA_DESTINO_KM, AUTONOMIA_MIN_WLTP_KM } from "./contrato.js";
 import { cruceSoc } from "./motor.js";
 import { falta, llega as llegaEscenario } from "./veredicto.js";
 import { partesMadrid } from "./meteo.js";
@@ -148,6 +148,22 @@ export function repartoVia(tramos) {
   const partes = VIAS.map(([clase, nombre]) => [Math.round(m[clase] ?? 0), nombre]).filter(([n]) => n > 0);
   if (!partes.length) return `menos de 1${NB}km`;
   return partes.map(([n, nombre], i) => `${i === 0 ? km(n) : numero(n)} de ${nombre}`).join(" · ");
+}
+
+/** 72 → «72»; 72,5 → «72,5»; 1,1 → «1,1» (hasta 2 decimales, sin ceros de cola). */
+export const numeroCorto = (x) => new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2, useGrouping: false }).format(x);
+
+/** Línea compacta de «Mi coche» (la página le añade el botón «Cambiar»): «Mi coche: Toyota C-HR+ · 72 kWh · consumo 1 · carga hasta 150 kW». */
+export function lineaCoche(c) {
+  // el acabado (si lo hay) va entre paréntesis detrás de la versión, antes del año: «Toyota C-HR+ Electric 250 · 77 kWh · 4x2 (Advance) 2026»
+  const nombre = c.acabado ? [c.marca, c.modelo, `${c.version} (${c.acabado})`, c.anio].filter(Boolean).join(" ") : c.nombre;
+  return `Mi coche: ${nombre} · ${numeroCorto(c.bateriaKwh)}${NB}kWh · consumo ${numeroCorto(c.factor)}${c.ajuste && c.ajuste !== 1 ? ` × ${numeroCorto(c.ajuste)}` : ""} · carga hasta ${numeroCorto(c.cargaMaxKw)}${NB}kW`;
+}
+
+/** Línea discreta del resultado, solo si el factor de consumo no es 1: «Coche: Mi coche, consumo ×1,1.» (sin nombre: «Coche: consumo ×1,1.»). Si no, null. */
+export function textoCoche({ coche, factorConsumo }) {
+  if (!(Number.isFinite(factorConsumo) && factorConsumo !== 1)) return null;
+  return `Coche: ${coche ? `${coche}, ` : ""}consumo ×${numeroCorto(factorConsumo)}.`;
 }
 
 export function lineaPeso(masaKg, pesoOcupante = 75) {
@@ -418,6 +434,7 @@ export const TEXTO_PROPONER = "Proponer un cargador que falta";
 export const FRASE_PRIVACIDAD_AVISOS = "Lo que cuentas se envía por tu correo; solo lleva los datos del cargador y lo que escribas.";
 
 const mailto = (asunto, cuerpo) => `mailto:${CORREO_DESARROLLO}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+const limpiarLinea = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const sinNb = (s) => String(s).replaceAll(NB, " ");
 
 /**
@@ -425,8 +442,9 @@ const sinNb = (s) => String(s).replaceAll(NB, " ");
  * origen del dato, potencia, cargadores, precio mostrado con su forma de pago y la fecha): nunca el origen, el destino, los favoritos ni nada del viaje.
  *   cargador  el cargador (id, nombre, operador, lat, lon, potenciaKw, tomasCc, sinRevisar) · precio  €/kWh que muestra la página
  *   pago      clave de la forma de pago · aprox  si el precio se muestra con «≈» · fecha  «AAAA-MM-DD» (por defecto, hoy)
+ *   coche     (opcional) la ficha «Mi coche»: de ella SOLO salen el nombre y la potencia máxima de carga, en la línea «modelo de coche»
  */
-export function correoCargador({ cargador: c, precio, pago, aprox = false, fecha = new Date().toISOString().slice(0, 10) }) {
+export function correoCargador({ cargador: c, precio, pago, aprox = false, coche, fecha = new Date().toISOString().slice(0, 10) }) {
   const nombre = String(c?.nombre ?? "");
   const cinco = (x) => (Number.isFinite(x) ? x.toFixed(5) : "?");
   const lineas = [
@@ -444,7 +462,8 @@ export function correoCargador({ cargador: c, precio, pago, aprox = false, fecha
     "Fecha de tu carga:",
     "¿Funcionó? (sí / no / a medias):",
     "Cargadores funcionando / averiados:",
-    "Potencia máxima que recibió tu coche (kW) y modelo de coche:",
+    // con la ficha «Mi coche» (nombre y potencia máxima de carga) la línea ya va con el modelo; sin ella, la plantilla de siempre
+    `Potencia máxima que recibió tu coche (kW) y modelo de coche:${coche ? ` ${limpiarLinea(coche.nombre)} (carga hasta ${numeroCorto(coche.cargaMaxKw)} kW)` : ""}`,
     "De qué % a qué % cargaste y cuántos minutos:",
     "Precio pagado (€/kWh o total) y cómo pagaste:",
     "¿Esperaste turno? ¿Cuánto?:",
@@ -452,6 +471,31 @@ export function correoCargador({ cargador: c, precio, pago, aprox = false, fecha
     "",
   ];
   return mailto(`Calculadora de Consumo: experiencia en ${nombre}`, sinNb(lineas.join("\n")));
+}
+
+export const TEXTO_PROPONER_COCHE = "Proponer un coche que falta";
+
+/**
+ * `mailto:` «Proponer un coche que falta» (ficha «Mi coche»): una plantilla para que el usuario escriba marca, modelo, versión, año, autonomía WLTP y, si lo sabe,
+ * batería, carga y consumo, y la línea de que solo se incluyen coches con al menos `AUTONOMIA_MIN_WLTP_KM` km WLTP. No lleva nada del viaje ni de la ficha.
+ */
+export function correoCoche() {
+  return mailto("Coche que falta", [
+    "Coche que falta en la Calculadora de Consumo",
+    `Solo se incluyen coches con al menos ${AUTONOMIA_MIN_WLTP_KM} km de autonomía WLTP.`,
+    "",
+    "Marca:",
+    "Modelo:",
+    "Versión:",
+    "Año de matriculación:",
+    "Acabado (si lo sabes):",
+    "Autonomía WLTP (km):",
+    "Batería disponible (kWh), si la sabes:",
+    "Potencia máxima de carga rápida (kW), si la sabes:",
+    "Consumo medio, si lo sabes:",
+    "Fuente del dato (ficha técnica, enlace…):",
+    "",
+  ].join("\n"));
 }
 
 /** `mailto:` «Proponer un cargador que falta»: un cuerpo guía; no lleva ningún dato del viaje. */

@@ -1,0 +1,156 @@
+{
+  "nota": "Lista propia de nombres comerciales, editada a mano; manda sobre todo (tools/matriculaciones.mjs la pega al grupo de la DGT con la misma marca, modelo, kW y autonomía). Cada entrada: marca y modelo (modelo = como se muestra; modeloDgt = como lo escribe la DGT, si difiere), kw y autonomiaKm del grupo (autonomía WLTP redondeada a 5 km), traccion (4x2 | 4x4), version (nombre comercial), bateriaKwh (batería disponible, útil), cargaMaxKw (null si no se sabe), fuente y fecha. El factor de consumo no se guarda: sale del consumo WLTP del grupo de la DGT entre 134 Wh/km (js/coche.js). No se añade ningún coche sin dato leído de una fuente. Campo opcional `acabados` (lista cerrada de nombres, p. ej. [\"Advance\"]) con `acabadosFuente` y `acabadosFecha`: los acabados con los que existe ESA versión; la ficha «Mi coche» ofrece «Sin indicar» y ellos, y un modelo o versión sin `acabados` no muestra el campo (nunca texto libre). El acabado es solo para que el usuario reconozca su coche: no entra en ningún cálculo. Segunda clase de entrada, para completar la WLTP que la DGT no trae (decisión del usuario, 28-nov-2026: todos los coches de la lista tienen autonomía y consumo WLTP publicados): `sinWltpDgt: true`, marca, modeloDgt (y modelo, si se muestra distinto), kw del grupo, autonomiaKm (WLTP combinada, km) y consumoWhKm (WLTP combinado, Wh/km) del FABRICANTE (web oficial de la marca en España, ficha técnica o configurador; nunca EV Database ni Open EV Data), fuente (URL) y fecha; opcionales traccion y version. Solo se aplica a un grupo sin km o sin Wh/km de un modelo que no tiene NINGÚN grupo con WLTP en la DGT (si lo tiene, el grupo se descarta); si la versión no se identifica con seguridad o no hay cifra oficial en ninguna web de la marca, no se añade y el grupo se descarta (va al informe); si el fabricante da un intervalo se toma el extremo más desfavorable. Hoy hay nueve (28-nov-2026): ID. Buzz Pro LR, ID. Buzz GTX LR, ID.BUZZ 4MOTION LR, Cayenne, Cayenne S, Cayenne Turbo, Eclipse Cross EV, EQS 500 4MATIC y Denza Z9GT. Si el fabricante da un intervalo se toma lo más desfavorable (menos autonomía, más consumo) y el intervalo va en la `nota` de la entrada. Si falta la cifra en la web de España se usa otra web oficial europea de la misma marca.",
+  "coches": [
+    {
+      "marca": "Toyota",
+      "modelo": "C-HR+",
+      "modeloDgt": "C-HR",
+      "kw": 167,
+      "autonomiaKm": 605,
+      "traccion": "4x2",
+      "version": "Electric 250 · 77 kWh · 4x2",
+      "bateriaKwh": 72,
+      "cargaMaxKw": 150,
+      "fuente": "Toyota España, configurador del C-HR+ (28-nov-2026): nombre Electric 250, batería 77 kWh bruta, 4x2, autonomía WLTP 607 km, consumo 134 Wh/km (grupo DGT XEKM10, BEV del modelo «C-HR»); EV Database, https://ev-database.org/uk/car/3394/Toyota-C-HRplus-77-kWh: batería útil 72 kWh; carga máxima 150 kW, la de datos/curva_carga.json",
+      "fecha": "2026-11-28",
+      "acabados": [
+        "Advance"
+      ],
+      "acabadosFuente": "Toyota España, lista de precios del C-HR+ Electric (https://prensa.toyota.es/precios-toyota-c-hr-electric/): «250 Electric Batería 77 KWh - Advance» y «350 Electric AWD-i Batería 77 kWh - Spirit»; y su página de acabados (https://www.toyota.es/world-of-toyota/articles-news-events/toyota-c-hr-active-y-advance): «el 100% eléctrico Toyota C-HR+ y sus dos acabados: Advance y Spirit», Advance 4x2 (607 km) y Spirit AWD-i 4x4 (501 km). Cada motor sale con un solo acabado",
+      "acabadosFecha": "2026-11-28"
+    },
+    {
+      "marca": "Toyota",
+      "modelo": "C-HR+",
+      "modeloDgt": "C-HR",
+      "kw": 167,
+      "autonomiaKm": 500,
+      "traccion": "4x4",
+      "version": "Electric 350 AWD-i · 77 kWh · 4x4",
+      "bateriaKwh": 72,
+      "cargaMaxKw": 150,
+      "fuente": "Toyota España, configurador del C-HR+ (28-nov-2026): nombre Electric 350 AWD-i, batería 77 kWh bruta, 4x4, autonomía WLTP 501 km, consumo 157 Wh/km (grupo DGT XEKM15, BEV del modelo «C-HR»); EV Database, https://ev-database.org/uk/car/3394/Toyota-C-HRplus-77-kWh: batería útil 72 kWh (la misma batería que el Electric 250) y carga máxima 150 kW",
+      "fecha": "2026-11-28",
+      "acabados": [
+        "Spirit"
+      ],
+      "acabadosFuente": "Toyota España, lista de precios del C-HR+ Electric (https://prensa.toyota.es/precios-toyota-c-hr-electric/): «250 Electric Batería 77 KWh - Advance» y «350 Electric AWD-i Batería 77 kWh - Spirit»; y su página de acabados (https://www.toyota.es/world-of-toyota/articles-news-events/toyota-c-hr-active-y-advance): «el 100% eléctrico Toyota C-HR+ y sus dos acabados: Advance y Spirit», Advance 4x2 (607 km) y Spirit AWD-i 4x4 (501 km). Cada motor sale con un solo acabado",
+      "acabadosFecha": "2026-11-28"
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Volkswagen",
+      "modeloDgt": "ID. Buzz Pro LR 210 KW",
+      "modelo": "ID. Buzz Pro (batalla larga)",
+      "kw": 210,
+      "autonomiaKm": 453,
+      "consumoWhKm": 210,
+      "traccion": "4x2",
+      "fuente": "https://www.volkswagen-comerciales.es/comunicacion/2024/07/08/el-id-buzz-ahora-tambien-disponible-con-batalla-larga-mas-autonomia-y-en-version-gtx-con-traccion-a-las-cuatro-ruedas/",
+      "fecha": "2026-11-28",
+      "nota": "Volkswagen Vehículos Comerciales España, nota de prensa del 8-jul-2024: «la autonomía máxima WLTP del nuevo ID. Buzz Pro con batalla larga es de entre 453 y 487 km, dependiendo del equipamiento» y «Buzz Pro (LWB): Consumo combinado 21,0-19,5 kWh/100 km». Intervalo del fabricante: 453-487 km y 21,0-19,5 kWh/100 km; se toma lo más desfavorable (453 km, 21,0 kWh/100 km = 210 Wh/km). La web alemana actual (volkswagen-nutzfahrzeuge.de, ficha técnica) da para el Pro de batalla larga 462-499 km y 21,0-19,3 kWh/100 km; mismo peor caso de consumo."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Volkswagen",
+      "modeloDgt": "ID. Buzz GTX LR 250 KW",
+      "modelo": "ID. Buzz GTX 4MOTION (batalla larga)",
+      "kw": 250,
+      "autonomiaKm": 447,
+      "consumoWhKm": 216,
+      "traccion": "4x4",
+      "fuente": "https://www.volkswagen-nutzfahrzeuge.de/de/modelle/id-buzz.html/__ui/technische-daten/showroomNodeId/~~id-buzz/tenant/commercial.app",
+      "fecha": "2026-11-28",
+      "nota": "Volkswagen Vehículos Comerciales Alemania (volkswagen-nutzfahrzeuge.de, Technische Daten): columna «GTX 4MOTION langer Radstand»: «Verbrauch kombiniert 21,6 - 20,5 kWh/100 km» y «Elektrische Reichweite kombiniert 447 - 468 km». La web de España no publica cifras del GTX (la nota de prensa de jul-2024 decía que la homologación no estaba completa). Intervalo 447-468 km y 21,6-20,5 kWh/100 km; se toma lo más desfavorable (447 km, 216 Wh/km)."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Volkswagen",
+      "modeloDgt": "ID.BUZZ 4MOTION LR 250",
+      "modelo": "ID. Buzz 4MOTION (batalla larga)",
+      "kw": 250,
+      "autonomiaKm": 447,
+      "consumoWhKm": 216,
+      "traccion": "4x4",
+      "fuente": "https://www.volkswagen-nutzfahrzeuge.de/de/modelle/id-buzz.html/__ui/technische-daten/showroomNodeId/~~id-buzz/tenant/commercial.app",
+      "fecha": "2026-11-28",
+      "nota": "Misma fuente que el GTX de batalla larga (volkswagen-nutzfahrzeuge.de, Technische Daten). La DGT no dice si es Pro, Generation o GTX: las tres columnas 4MOTION de batalla larga (250 kW) tienen el mismo peor caso, «Verbrauch kombiniert … 21,6 kWh/100 km» y «Elektrische Reichweite kombiniert 447 km» como mínimo (Pro 4MOTION 21,6 - 20,0 kWh/100 km y 447 - 478 km; Generation 4MOTION 21,6 - 20,2 y 447 - 474; GTX 4MOTION 21,6 - 20,5 y 447 - 468). Se toma 447 km y 216 Wh/km."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Porsche",
+      "modeloDgt": "Cayenne",
+      "modelo": "Cayenne Electric",
+      "kw": 300,
+      "autonomiaKm": 568,
+      "consumoWhKm": 220,
+      "traccion": "4x4",
+      "fuente": "https://www.porsche.com/spain/models/cayenne/cayenne-electric-models/cayenne-electric/",
+      "fecha": "2026-11-28",
+      "nota": "Porsche España, Cayenne Electric: «Consumo eléctrico combinado - WLTP* (intervalo modelo): 22,0 – 19,7 kWh/100 km» y «Autonomía eléctrica combinado - WLTP* (intervalo modelo): 568 – 640 km»; «Potencia máxima (kW) 300 kW»; tracción a las cuatro ruedas (e-PTM). Se toma lo más desfavorable (568 km, 220 Wh/km). Identificado por el nombre de la DGT («Cayenne»), no por los kW (300 kW en la DGT y en la web)."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Porsche",
+      "modeloDgt": "Cayenne S",
+      "modelo": "Cayenne S Electric",
+      "kw": 490,
+      "autonomiaKm": 584,
+      "consumoWhKm": 217,
+      "traccion": "4x4",
+      "fuente": "https://www.porsche.com/spain/models/cayenne/cayenne-electric-models/cayenne-s-electric/",
+      "fecha": "2026-11-28",
+      "nota": "Porsche España, Cayenne S Electric: «Consumo eléctrico combinado - WLTP* (intervalo modelo): 21,7 – 19,4 kWh/100 km» y «Autonomía eléctrica combinado - WLTP* (intervalo modelo): 584 – 653 km». Se toma lo más desfavorable (584 km, 217 Wh/km). Identificado por el nombre de la DGT («Cayenne S»); los 490 kW de la DGT no se contrastaron con la web."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Porsche",
+      "modeloDgt": "Cayenne Turbo",
+      "modelo": "Cayenne Turbo Electric",
+      "kw": 760,
+      "autonomiaKm": 557,
+      "consumoWhKm": 225,
+      "traccion": "4x4",
+      "fuente": "https://www.porsche.com/spain/models/cayenne/cayenne-electric-models/cayenne-turbo-electric/",
+      "fecha": "2026-11-28",
+      "nota": "Porsche España, Cayenne Turbo Electric: «Consumo eléctrico combinado - WLTP* (intervalo modelo): 22,5 – 20,4 kWh/100 km» y «Autonomía eléctrica combinado - WLTP* (intervalo modelo): 557 – 622 km». Se toma lo más desfavorable (557 km, 225 Wh/km). Los kW de la DGT (760) no coinciden con la web («Potencia Máxima Overboost con Launch Control … 850 kW / 1.156 CV»): se identifica por el nombre («Cayenne Turbo»)."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Mitsubishi",
+      "modeloDgt": "Eclipse Cross 87 KWH K",
+      "modelo": "Eclipse Cross EV 87 kWh Kaiteki+",
+      "kw": 160,
+      "autonomiaKm": 615,
+      "consumoWhKm": 171,
+      "fuente": "https://www.mitsubishi-motors.es/modelos/eclipse-cross-ev",
+      "fecha": "2026-11-28",
+      "nota": "Mitsubishi Motors España, Eclipse Cross EV: «87 kWh Kaiteki … 160 kW (220 CV) 16,7 kW / 100 km Autonomía 626 km» y «87 kWh Kaiteki+ … 160 kW (220 CV) 17,1 kW / 100 km Autonomía 615 km» (la web escribe «kW / 100 km» por kWh/100 km). La DGT dice 630 km para el grupo, sin consumo. Se toma lo más desfavorable, el Kaiteki+ (615 km, 171 Wh/km); la «K» del nombre de la DGT es Kaiteki, sin saber si lleva «+»."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Mercedes-Benz",
+      "modeloDgt": "EQS 500 4MATIC",
+      "modelo": "EQS 500 4MATIC",
+      "kw": 135,
+      "autonomiaKm": 591,
+      "consumoWhKm": 229,
+      "traccion": "4x4",
+      "fuente": "https://www.mercedes-benz.de/passengercars/models/suv/eqs/overview.html",
+      "fecha": "2026-11-28",
+      "nota": "Mercedes-Benz Alemania (mercedes-benz.de). EQS SUV, columna «EQS 500 4MATIC»: «Elektrische Reichweite 591 - 663 km» y «Verbrauch gesamt (kombiniert) 20,4 - 22,9 kWh/100km» (fuente de esta entrada, la más desfavorable). EQS Limousine, misma columna: «Elektrische Reichweite 731 - 875 km» y «Verbrauch gesamt (kombiniert) 16,2 - 19,5 kWh/100km» (https://www.mercedes-benz.de/passengercars/models/saloon/eqs/overview.html). La DGT no distingue berlina y SUV, ni los kW coinciden con la web (135 kW en la DGT; la web dice «Bis zu 350 kW» la berlina y «Bis zu 330 kW» el SUV): se toma el peor caso, 591 km (el grupo va redondeado a 5 km: 590) y 22,9 kWh/100 km = 229 Wh/km. La web de España no lista el EQS 500 4MATIC."
+    },
+    {
+      "sinWltpDgt": true,
+      "marca": "Denza",
+      "modeloDgt": "Z9GT",
+      "modelo": "Z9GT",
+      "kw": 850,
+      "autonomiaKm": 600,
+      "consumoWhKm": 236,
+      "fuente": "https://www.denza.com/de/z9gt",
+      "fecha": "2026-11-28",
+      "nota": "Denza Alemania (denza.com/de/z9gt), pie de la ficha: «DENZA Z9GT EV | Energieverbrauch gewichtet kombiniert: 23,6 kWh/100 km; Reichweite gewichtet kombiniert: 600 km (WLTP); CO₂-Emissionen kombiniert: 0 g/km; CO₂-Klasse: A.» Una sola cifra, sin intervalo. Las webs de Denza España y del Reino Unido no traen cifras. Los 850 kW son los de la DGT; no se contrastaron con la web."
+    }
+  ]
+}
