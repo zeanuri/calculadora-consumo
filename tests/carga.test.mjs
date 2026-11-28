@@ -9,10 +9,10 @@ import { dirname, join } from "node:path";
 import { parametros, simular, tramosSinteticos, meteoFija, masa } from "../js/motor.js";
 import { evaluarTrayecto, evaluarViaje } from "../js/veredicto.js";
 import {
-  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, MARGEN_EMPATE_MIN, TOPE_CARGA, EFICIENCIA_CARGA, PAGOS, PAGO_DEFECTO,
+  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, MARGEN_EMPATE_MIN, PENALIZACION_PARADA_MIN, TOPE_CARGA, EFICIENCIA_CARGA, PAGOS, PAGO_DEFECTO,
 } from "../js/contrato.js";
 import {
-  planificar, cambiarParada, alternativas, candidatos, cercanos, precioDe, minutosCarga, potenciaCarga, puntosCurva, socNodos, distanciaKm,
+  planificar, puntuacion, cambiarParada, alternativas, candidatos, cercanos, precioDe, minutosCarga, potenciaCarga, puntosCurva, socNodos, distanciaKm,
 } from "../js/carga.js";
 import { planificarViaje, cambiarParadaViaje, alternativasViaje, cargarDatosCarga } from "../js/calculo.js";
 import { guardadoDeFormulario, leerGuardado, indiceHuecoPor, lugarDeFavorito, nombreDeFavorito } from "../js/formulario.js";
@@ -117,6 +117,7 @@ test("constantes de la carga fijadas por el usuario", () => {
   assert.equal(RADIO_CARGA_DESTINO_KM, 10);
   assert.deepEqual([RADIO_CARGADOR_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA], [3, 1.3, 40, 10, 80, 0.95]);
   assert.equal(MARGEN_EMPATE_MIN, 5);
+  assert.equal(PENALIZACION_PARADA_MIN, 20);
   assert.equal(PAGO_DEFECTO, "toyota_go");
   assert.deepEqual(PAGOS, ["directo", "toyota_go", "toyota_active", "toyota_activeplus", "zunder_app", "tesla_app"], "el pago directo va el primero; el de por defecto sigue siendo toyota_go");
 });
@@ -235,15 +236,38 @@ test("4. solo cabe un plan cargando por encima del 80 %: topeUsado 100 y el text
   assert.ok(!sn(textosPlan(planificar(b), { pago: "toyota_go", kmTotal: b.adverso.km }).paradas[0].texto).includes("más lenta"));
 });
 
-test("el tope del 80 % manda aunque salga más corto: un plan de 3 paradas al 80 % gana a uno de 1 parada al 100 %", () => {
+test("cargar por encima del 80 % vale si ahorra paradas (usuario, 28-nov): 1 parada al 100 % gana a 2 al 80 % solo si puntúa mejor por más del margen", () => {
   const gasto = 100;
-  // una parada a mitad con mínimo 35 exigiría 85 %; con otros dos cargadores cercanos caben dos paradas al 80 %
-  const cargadores = [cargador("a", en(gasto, 30)), cargador("b", en(gasto, 50)), cargador("c", en(gasto, 70))];
-  const a = caso({ gasto, soc0: 70, cargadores, minimo: 35 });
-  const plan = planificar(a);
-  assert.equal(plan.topeUsado, 80);
-  assert.ok(plan.paradas.length >= 2);
-  verificar(plan, a);
+  // mínimo 35 con la parada a mitad de ruta exige salir de ella con el 85 %: o 1 parada por encima del 80 %, o 2 al 80 %
+  const rapido = [30, 50, 70].map((p) => cargador(`r${p}`, en(gasto, p)));
+  const a = caso({ gasto, soc0: 70, cargadores: rapido, minimo: 35 });
+  const uno = planificar(a);
+  verificar(uno, a);
+  assert.equal(uno.topeUsado, 100);
+  assert.deepEqual(uno.paradas.map((p) => p.id), ["r50"], "una parada al 85 % gana a dos al 80 %");
+  assert.ok(uno.paradas[0].salePct > TOPE_CARGA && uno.paradas[0].sobre80);
+  // el plan de tope 80 % existe (dos paradas) y puntúa peor por más del margen: por eso gana el de 100 %
+  const dos = planificar({ ...a, cargadores: rapido.filter((c) => c.id !== "r50") });
+  assert.equal(dos.topeUsado, TOPE_CARGA);
+  assert.equal(dos.paradas.length, 2);
+  assert.ok(puntuacion(dos) - puntuacion(uno) > MARGEN_EMPATE_MIN, `${puntuacion(dos)} frente a ${puntuacion(uno)}`);
+  // la puntuación cuenta PENALIZACION_PARADA_MIN por parada; el tiempo mostrado, MIN_POR_PARADA
+  cerca(puntuacion(uno), uno.minutosTotal + (PENALIZACION_PARADA_MIN - MIN_POR_PARADA) * uno.paradas.length, 1e-9);
+  // lo mismo con la parada del 100 % en un cargador lento de 50 kW: cargar tanto es largo y ahora ganan las dos paradas rápidas al 80 %
+  const lento = [cargador("a", en(gasto, 30)), cargador("b", en(gasto, 50), { potencia: 50 }), cargador("c", en(gasto, 70))];
+  const b = caso({ gasto, soc0: 70, cargadores: lento, minimo: 35 });
+  const mal = planificar(b);
+  verificar(mal, b);
+  assert.equal(mal.topeUsado, TOPE_CARGA);
+  assert.deepEqual(mal.paradas.map((p) => p.id), ["a", "c"]);
+  const solo = planificar({ ...b, cargadores: [lento[1]] });
+  assert.equal(solo.topeUsado, 100, "con solo el lento, la única opción es una parada al 100 %");
+  assert.ok(puntuacion(solo) - puntuacion(mal) > MARGEN_EMPATE_MIN, "el de 100 % no gana: no mejora por más del margen");
+  // con el 80 % bastando, el tope 80 % se mantiene
+  const basta = planificar(caso({ gasto, soc0: 70, cargadores: rapido, minimo: 25 }));
+  assert.equal(basta.paradas.length, 1);
+  assert.equal(basta.topeUsado, TOPE_CARGA);
+  assert.ok(!basta.paradas[0].sobre80 && basta.paradas[0].salePct <= TOPE_CARGA + 1e-9);
 });
 
 // ------------------------------------------------------------------------------------------------ 5. mensajes
@@ -399,7 +423,10 @@ test("planificar con `preferir`: mantiene las paradas de un plan anterior si sig
 
 // ------------------------------------------------------------------------------------------------ 9. ida y vuelta
 
-function viajeDe({ gasto, soc0, minimo, ida: idaOps = {}, vuelta: vueltaOps = {} }) {
+// El plan se calcula con el escenario CENTRAL (el tiempo previsto). Estas pruebas están calibradas con el consumo del adverso (`en(gasto, p)`, `kmPara`),
+// así que aquí el central se sustituye por el adverso (mismo consumo, mismo reparto de cargadores); que el plan usa de verdad el central lo prueba
+// «el plan usa el escenario central» más abajo, con una evaluación real donde central y adverso difieren.
+function viajeDe({ gasto, soc0, minimo, ida: idaOps = {}, vuelta: vueltaOps = {}, central = false }) {
   const km = kmPara(gasto);
   const tIda = ruta(km, { hacia: 1 });
   const tVuelta = ruta(km, { hacia: -1 });
@@ -408,8 +435,8 @@ function viajeDe({ gasto, soc0, minimo, ida: idaOps = {}, vuelta: vueltaOps = {}
   return {
     entrada: { minimo },
     trayectos: [
-      { id: "ida", de: { nombre: "A", lat: 40, lon: -3 }, a: { nombre: "B", lat: 40 + km / KM_GRADO, lon: -3 }, salidaMs: SAL, km, tramos: tIda, evaluacion: ev.ida, ...idaOps },
-      { id: "vuelta", de: { nombre: "B", lat: 40 + km / KM_GRADO, lon: -3 }, a: { nombre: "A", lat: 40, lon: -3 }, salidaMs: SAL, km, tramos: tVuelta, evaluacion: ev.vuelta, ...vueltaOps },
+      { id: "ida", de: { nombre: "A", lat: 40, lon: -3 }, a: { nombre: "B", lat: 40 + km / KM_GRADO, lon: -3 }, salidaMs: SAL, km, tramos: tIda, evaluacion: central ? ev.ida : { ...ev.ida, central: ev.ida.adverso }, ...idaOps },
+      { id: "vuelta", de: { nombre: "B", lat: 40 + km / KM_GRADO, lon: -3 }, a: { nombre: "A", lat: 40, lon: -3 }, salidaMs: SAL, km, tramos: tVuelta, evaluacion: central ? ev.vuelta : { ...ev.vuelta, central: ev.vuelta.adverso }, ...vueltaOps },
     ],
   };
 }
@@ -445,6 +472,30 @@ test("9. ida y vuelta: la vuelta sale con el % con el que acaba el plan de la id
   const e2 = planificarViaje(corto, datos);
   assert.equal(e2.ida.paradas.length, 0);
   cerca(e2.vuelta.salidaPct, corto.trayectos[0].evaluacion.adverso.socFin, 1e-9);
+});
+
+test("el plan usa el escenario central (el tiempo previsto), no el adverso: el margen del 10 % hace de colchón", () => {
+  const gasto = 100;
+  const cargadores = [cargador("medio", en(gasto, 50))];
+  // evaluación real: el central consume menos que el adverso («más frío y viento»)
+  const viaje = viajeDe({ gasto: 92, soc0: 100, minimo: 0, central: true });
+  const [ida] = viaje.trayectos;
+  assert.ok(ida.evaluacion.central.kwh < ida.evaluacion.adverso.kwh, "el central gasta menos que el adverso");
+  assert.ok(ida.evaluacion.adverso.socFin < MARGEN_RUTA, "con el adverso se bajaría del 10 %: haría falta parar");
+  assert.ok(ida.evaluacion.central.socNodo.every((x) => x >= MARGEN_RUTA - 1e-9) && ida.evaluacion.central.socFin >= MARGEN_RUTA, "con el central se llega con ≥ 10 %");
+  const estado = planificarViaje(viaje, { cargadores, curva: CURVA, P });
+  assert.equal(estado.ida.paradas.length, 0, "se planifica con el central: sin paradas");
+  cerca(estado.ida.llegadaPct, ida.evaluacion.central.socFin, 1e-9);
+  // el mismo trayecto planificado con el adverso sí necesita parar (el comportamiento anterior, por compatibilidad: `adverso`)
+  const antes = planificar({ tramos: ida.tramos, adverso: ida.evaluacion.adverso, soc0: 100, cargadores, curva: CURVA, pago: "toyota_go", minimo: 0, P });
+  assert.equal(antes.paradas.length, 1);
+  assert.equal(planificar({ tramos: ida.tramos, escenario: ida.evaluacion.central, soc0: 100, cargadores, curva: CURVA, pago: "toyota_go", minimo: 0, P }).paradas.length, 0);
+  // con un trayecto más largo, el plan se verifica con las `e` del central y el soc0 de la ida es el del central
+  const largo = viajeDe({ gasto: 130, soc0: 90, minimo: 0, central: true });
+  const e2 = planificarViaje(largo, { cargadores: [30, 60, 90].map((p) => cargador(`c${p}`, en(130, p))), curva: CURVA, P });
+  assert.ok(!e2.ida.sinPlan && e2.ida.paradas.length >= 1);
+  verificar(e2.ida, { adverso: largo.trayectos[0].evaluacion.central, soc0: 90, minimo: 0 });
+  assert.equal(NOTA_PLAN, "Calculado con el tiempo previsto.");
 });
 
 test("9. la forma de pago cambia el plan de toda la ida y vuelta, y un pago desconocido es un error", () => {
@@ -688,7 +739,7 @@ test("textos de una parada y de los totales, como en el encargo", () => {
   const alfoz = { ...p, cargador: { nombre: "Villagonzalo, El Alfoz", operador: "Zunder", potenciaKw: 360, tomasCc: 14 } };
   assert.equal(sn(textoParada(alfoz, 405).texto), "Villagonzalo, El Alfoz (Zunder) · 360 kW · 14 cargadores · km 152 de 405 · llegas con 12 % · cargas hasta 64 % · 37 kWh · 19 min · 28,50 €");
   assert.equal(sn(textoAlternativa({ cargador: { nombre: "Pardilla", operador: "Moeve", potenciaKw: 150, tomasCc: 1 }, km: 253, desvioKm: 0, precio: 0.67 })), "Pardilla (Moeve) · 150 kW · 1 cargador · km 253 · sin desvío · 0,67 €/kWh");
-  assert.equal(NOTA_PLAN, "Calculado con más frío y viento.");
+  assert.equal(NOTA_PLAN, "Calculado con el tiempo previsto.");
   assert.equal(sn(textoAlternativa({ cargador: { nombre: "Burgos, Arlanzón", operador: "Iberdrola | bp pulse" }, km: 150.2, desvioKm: 2.4, precio: 0.61 })), "Burgos, Arlanzón (Iberdrola / bp pulse) · km 150 · desvío 2 km · 0,61 €/kWh");
   assert.match(sn(textoAlternativa({ cargador: { nombre: "X", operador: "Y" }, km: 5, desvioKm: 0.1, precio: 0.6 })), /sin desvío · 0,60 €\/kWh$/);
   assert.equal(nombrePago("tesla_app"), "App de Tesla");

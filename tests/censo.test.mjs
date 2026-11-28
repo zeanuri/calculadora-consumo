@@ -381,7 +381,7 @@ test("textos: «sin revisar» al final, «≈» en el precio de la parada, en la
   const mixto = { paradas: [{ cargador: { sinRevisar: false } }, { cargador: { sinRevisar: true } }], minutosTotal: 60, minutosCargar: 20, euros: 10 };
   assert.equal(sn(textoTotales(mixto)), "2 paradas · viaje 1 h (cargando 20 min) · ≈ 10,00 €");
   // las frases fijas
-  assert.equal(NOTA_PLAN, "Calculado con más frío y viento.");
+  assert.equal(NOTA_PLAN, "Calculado con el tiempo previsto.");
   assert.equal(NOTA_CENSO, "Cargadores sin revisar: datos oficiales (DGT/MITECO) y precio aproximado; compruébalo en la app del operador.");
   assert.equal(MENSAJE_SIN_CARGADORES, "No hay cargadores rápidos en esta ruta.");
 });

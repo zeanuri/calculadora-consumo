@@ -1,12 +1,12 @@
 // Planificación de la carga (parte 2): qué cargadores usar en un trayecto, cuánto cargar en cada uno y qué cuesta.
 // Puro: sin DOM, sin red y sin fs. Contrato y decisiones del usuario en docs/CONTRATO.md § Carga (parte 2).
 //
-// Idea: la energía neta de cada tramo (`filas[i].e` del escenario adverso) no depende de la batería (solo el recorte a
+// Idea: la energía neta de cada tramo (`filas[i].e` del escenario del plan, el central) no depende de la batería (solo el recorte a
 // 100 % de `simular`), así que el trayecto se simula UNA vez y el % de batería con paradas se reconstruye sumando esas
 // `e` (`socNodos` da lo mismo que `simular` sin paradas). En cada parada se carga «lo justo»: lo mínimo para llegar a la
 // siguiente parada (o al destino) cumpliendo las reglas, sin pasar del tope (80 %; solo si nada cabe, 100 %).
 import {
-  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA, MAX_PARADAS, POTENCIA_MIN_KW, MARGEN_EMPATE_MIN,
+  MARGEN_RUTA, RADIO_CARGADOR_KM, RADIO_CARGA_DESTINO_KM, FACTOR_DESVIO, V_DESVIO_KMH, MIN_POR_PARADA, TOPE_CARGA, EFICIENCIA_CARGA, MAX_PARADAS, POTENCIA_MIN_KW, MARGEN_EMPATE_MIN, PENALIZACION_PARADA_MIN,
 } from "./contrato.js";
 
 /** Cargador utilizable: potencia conocida de al menos POTENCIA_MIN_KW (50 kW). */
@@ -141,13 +141,16 @@ const centimos = (x) => Math.round(x * 100 + 1e-9) / 100;
  * Prepara un trayecto: la energía por tramo, los candidatos y las funciones de arista (tramo entre dos puntos de parada).
  * Nodos del grafo: 0 = salida, 1..m = candidatos (por posición), m + 1 = destino.
  */
-function preparar({ tramos, adverso, soc0, cargadores, curva, pago, minimo = 0, P, cargaDestino }, { destino = false } = {}) {
+function preparar({ tramos, escenario, adverso: advArg, soc0, cargadores, curva, pago, minimo = 0, P, cargaDestino }, { destino = false } = {}) {
+  // `escenario`: el Resultado de `simular` con el que se planifica (la página pasa el central, el tiempo previsto: usuario,
+  // 28-nov); `adverso` se acepta por compatibilidad (pruebas y llamadas antiguas).
+  const adverso = escenario ?? advArg;
   if (!tramos?.length || !adverso?.filas?.length) throw new Error("Faltan los tramos del trayecto.");
   const bat = P.bateria_util;
   const e = adverso.filas.map((f) => f.e);
   const n = e.length;
   const kmTotal = adverso.km;
-  const kwhKm = Math.max(0, adverso.kwh / kmTotal); // consumo medio del trayecto en el escenario adverso (kWh/km)
+  const kwhKm = Math.max(0, adverso.kwh / kmTotal); // consumo medio del trayecto en el escenario del plan (kWh/km)
   const todos = cercanos(tramos, cargadores);
   const deRuta = todos.map((c) => ({ ...c, precio: precioDe(c.cargador, pago) })).filter((c) => c.precio !== null);
   // Carga en el destino (solo la vuelta): cargadores a ≤ RADIO_CARGA_DESTINO_KM del origen de este trayecto, con precio para el pago.
@@ -393,12 +396,15 @@ function buscar(ctx, tope) {
     if (!hay) break;
   }
   if (!planes.length) return null;
-  const mejorT = Math.min(...planes.map((x) => x.plan.minutosTotal));
-  const dentro = planes.filter((x) => x.plan.minutosTotal <= mejorT + MARGEN_EMPATE_MIN + 1e-9);
+  const mejorT = Math.min(...planes.map((x) => puntuacion(x.plan)));
+  const dentro = planes.filter((x) => puntuacion(x.plan) <= mejorT + MARGEN_EMPATE_MIN + 1e-9);
   const nCenso = (p) => p.paradas.filter((x) => x.cargador.sinRevisar).length;
   dentro.sort((x, y) => nCenso(x.plan) - nCenso(y.plan) || x.plan.paradas.length - y.plan.paradas.length || x.plan.euros - y.plan.euros || x.plan.minutosTotal - y.plan.minutosTotal);
   return dentro[0].plan;
 }
+
+/** Minutos con los que se ELIGE un plan: el tiempo total mostrado + lo que la penalización de elegir pasa de la de gestión, por parada. */
+export const puntuacion = (plan) => plan.minutosTotal + (PENALIZACION_PARADA_MIN - MIN_POR_PARADA) * plan.paradas.length;
 
 const posiciones = (ctx, ids) => {
   const seq = ids.map((id) => ctx.cands.findIndex((c) => c.id === id) + 1);
@@ -406,9 +412,9 @@ const posiciones = (ctx, ids) => {
 };
 
 /**
- * Plan de carga de UN trayecto con el escenario adverso.
+ * Plan de carga de UN trayecto con el escenario central (el tiempo previsto).
  *   tramos     tramos del trayecto (con lat/lon y km0)
- *   adverso    Resultado de `simular` en el escenario adverso (`filas[i].e`, `km`, `kwh`, `tCondH`)
+ *   escenario  Resultado de `simular` en el escenario central (`filas[i].e`, `km`, `kwh`, `tCondH`); `adverso` se acepta como sinónimo
  *   soc0       % con el que sale (en la vuelta, el % con el que acaba el plan de la ida)
  *   cargadores datos/cargadores.json · curva datos/curva_carga.json · pago una clave de PAGOS
  *   minimo     «llegar con al menos» (al destino se llega con max(minimo, 10 %)) · P parámetros del coche (`bateria_util`)
@@ -439,13 +445,20 @@ function planNormal(ctx, args) {
   return buscarPlan(ctx, args.preferir) ?? planVacio(ctx, "imposible");
 }
 
+// Usuario, 28-nov: si cargar por encima del 80 % ahorra paradas, se compara con el plan de tope 80 % por la misma puntuación
+// (con PENALIZACION_PARADA_MIN por parada); a igualdad (≤ MARGEN_EMPATE_MIN), gana el de tope 80 %.
 function buscarPlan(ctx, preferir) {
-  for (const tope of [TOPE_CARGA, 100]) {
-    const preferida = preferir?.length ? posiciones(ctx, preferir) : null;
-    const plan = (preferida && evaluar(ctx, preferida, tope)) || buscar(ctx, tope);
-    if (plan) return plan;
+  const preferida = preferir?.length ? posiciones(ctx, preferir) : null;
+  if (preferida) {
+    for (const tope of [TOPE_CARGA, 100]) {
+      const p = evaluar(ctx, preferida, tope);
+      if (p) return p;
+    }
   }
-  return null;
+  const p80 = buscar(ctx, TOPE_CARGA);
+  const p100 = buscar(ctx, 100);
+  if (!p80 || !p100) return p80 ?? p100;
+  return puntuacion(p100) < puntuacion(p80) - MARGEN_EMPATE_MIN - 1e-9 ? p100 : p80;
 }
 
 /**

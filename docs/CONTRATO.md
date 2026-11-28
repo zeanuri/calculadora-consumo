@@ -218,7 +218,7 @@ Open-Meteo con `timezone=Europe/Madrid` pone a toda la respuesta el desfase de h
 ## Carga (parte 2)
 
 Decisiones del usuario (28-nov-2026). Constantes en `contrato.js`: `RADIO_CARGADOR_KM = 3`, `RADIO_CARGA_DESTINO_KM = 10`, `FACTOR_DESVIO = 1.3`, `V_DESVIO_KMH = 40`,
-`MIN_POR_PARADA = 10`, `MARGEN_EMPATE_MIN = 5`, `TOPE_CARGA = 80`, `EFICIENCIA_CARGA = 0.95`, `PAGOS` (con `directo` el primero), `PAGO_DEFECTO = "toyota_go"` y, sin ser decisión del usuario,
+`MIN_POR_PARADA = 10`, `PENALIZACION_PARADA_MIN = 20`, `MARGEN_EMPATE_MIN = 5`, `TOPE_CARGA = 80`, `EFICIENCIA_CARGA = 0.95`, `PAGOS` (con `directo` el primero), `PAGO_DEFECTO = "toyota_go"` y, sin ser decisión del usuario,
 `MAX_PARADAS = 8` (tope de la búsqueda).
 
 **Datos.** `datos/cargadores.json`: lista de `{ id, nombre, operador, lat, lon, via, potenciaKw (null = sin tope), tomasCc, precios:
@@ -226,25 +226,29 @@ Decisiones del usuario (28-nov-2026). Constantes en `contrato.js`: `RADIO_CARGAD
 fechaPrecios, … }`. `datos/curva_carga.json`: `puntos` = pares `[% de batería, kW que entrega el cargador]` de 0 a 100 cada 5 %. Se cargan con
 `cargarDatosCarga(leerJson)` de `calculo.js` (la página, con `fetch`; la línea de órdenes, con `fs`).
 
-**Batería con paradas.** La energía neta de cada tramo (`filas[i].e` del escenario adverso) NO depende del % de batería: `simular` solo recorta
-a 100 % (`kwh = min(bateria, kwh − e)`). Por eso el trayecto se simula una vez (escenario adverso) y el % con paradas se reconstruye sumando esas `e`
+**Batería con paradas.** **El plan se calcula con el escenario central, el tiempo previsto** (decisión del usuario, 28-nov: «Bilbao-Madrid con 1 parada y nunca menos del 10 %»; el margen del 10 %
+hace de colchón frente al frío y el viento): `planificarViaje` pasa `escenario: t.evaluacion.central` y el `soc0` de la ida sale del central (`socNodo[0]`); `adverso` se sigue aceptando por
+compatibilidad. La energía neta de cada tramo (`filas[i].e` del escenario elegido) NO depende del % de batería: `simular` solo recorta
+a 100 % (`kwh = min(bateria, kwh − e)`). Por eso el trayecto se simula una vez (el escenario del plan) y el % con paradas se reconstruye sumando esas `e`
 con el mismo recorte (`socNodos(e, bateria, soc0)`, igual que `socNodo` de `simular` con tolerancia 1e-9). No se vuelve a llamar a `simular`.
 Simplificación: parar cambia la hora y, con ella, la meteo de los tramos siguientes; no se recalcula.
 
 **Reglas.** Candidatos: cargadores (la lista revisada y el censo) a ≤ `RADIO_CARGADOR_KM` en línea recta del centro de algún tramo y con precio no nulo para la forma de pago. Nunca un cargador de menos de `POTENCIA_MIN_KW` (50 kW) ni sin dato de potencia, tampoco en la carga en el destino (usuario, 28-nov). Cada parada y cada alternativa muestran la potencia del cargador y su número de cargadores («360 kW · 14 cargadores»).
 Posición = `km0` del tramo más cercano (la batería en ese punto es el nodo `idx`). Desvío = `2 × 1,3 × distancia` km; energía = km × consumo medio del
-trayecto en el escenario adverso; tiempo = km a 40 km/h. **Mitad del desvío antes y mitad después**: «llegas con» es el % en el cargador (tras la ida) y
+trayecto en el escenario del plan (el central); tiempo = km a 40 km/h. **Mitad del desvío antes y mitad después**: «llegas con» es el % en el cargador (tras la ida) y
 la vuelta a la ruta se descuenta al salir. En ningún punto se baja del 10 %; a cada cargador se llega con ≥ 10 %; al destino, con `max(minimo, 10)`.
 En cada parada se carga lo justo para la siguiente parada o el destino (hasta el % mínimo que cumple esas reglas, sin pasar de `TOPE_CARGA`).
-Si ningún plan cabe con 80 %, se repite entero con tope 100 % (`topeUsado: 100`; las paradas que pasan del 80 % llevan `sobre80`). Una parada sin nada que cargar
+Con tope 100 % las paradas que pasan del 80 % llevan `sobre80` y el plan `topeUsado: 100`. Una parada sin nada que cargar
 no existe. **Elección (decisión del usuario, 28-nov; sustituye a «menos paradas primero»):** gana el plan de **menor tiempo total** (conducir + desvíos + cargar +
 `MIN_POR_PARADA` = 10 min por parada; el mismo tiempo que se muestra en «viaje …»). Si varios planes quedan a `MARGEN_EMPATE_MIN` = 5 min o menos del mejor, gana el
-que tiene **menos paradas del censo** (más de la lista revisada); si siguen iguales, menos paradas; después, el más barato (euros). El tope de carga manda sobre el
-tiempo: un plan al 80 % con más paradas gana a uno al 100 % con menos (el 100 % solo se mira si ningún plan cabe con el 80 %). **«Lo justo» en cada parada no cambia**:
+que tiene **menos paradas del censo** (más de la lista revisada); si siguen iguales, menos paradas; después, el más barato (euros). **Elegir entre capas:** no se compara `minutosTotal` sino la **puntuación** `puntuacion(plan) = minutosTotal + (PENALIZACION_PARADA_MIN − MIN_POR_PARADA) × paradas`, es decir, cada parada
+cuenta `PENALIZACION_PARADA_MIN` = 20 min (usuario, 28-nov: «Bilbao-Madrid 2 paradas ni hablar»: 10 de gestión que se muestran + 10 de preferir menos paradas); el tiempo mostrado sigue con 10 por parada.
+El empate (`MARGEN_EMPATE_MIN`) se mide con la puntuación. **Tope de carga:** `buscarPlan` calcula el mejor plan con tope 80 % y el mejor con tope 100 % y elige por puntuación: el de 100 % solo gana
+si mejora por más de `MARGEN_EMPATE_MIN` (una parada por encima del 80 %, más lenta, gana a dos al 80 % cuando ahorra tiempo y paradas; si solo uno de los dos existe, ese). **«Lo justo» en cada parada no cambia**:
 el tiempo solo decide QUÉ paradas, no cuánto se carga en ellas.
 Algoritmo (`buscar`): programación dinámica por capas; la capa k tiene el mejor tiempo con k paradas para cada estado (parada anterior, siguiente) **y para cada número
 c de paradas del censo** (una etiqueta (c, t) se tira si otra del mismo estado tiene c' ≤ c y t' ≤ t), así que el desempate de la lista revisada se aplica también dentro
-de una capa y no solo entre capas. Cada capa da, por cada c, su mejor plan completo; se elige entre todos con el criterio de arriba. Se miran las capas hasta `CAPAS_EXTRA` = 3
+de una capa y no solo entre capas. Cada capa da, por cada c, su mejor plan completo; se elige entre todos con el criterio de arriba (por puntuación). Se miran las capas hasta `CAPAS_EXTRA` = 3
 más allá de la primera con solución (y como mucho `MAX_PARADAS`): cada parada de más cuesta 10 min, y 3 más ya no compensan (es una cota práctica, no una demostración).
 `preferir`, «Cambiar» y las alternativas siguen igual (las paradas elegidas a mano o conservadas se recalculan con «lo justo»).
 
@@ -258,8 +262,8 @@ Con la curva de `datos/curva_carga.json` y sin tope, de 10 a 80 % salen 34,1 min
 cercanos(tramos, cargadores) → [{ cargador, id, idx, km, distanciaKm, desvioKm }]   // por posición, sin mirar el pago
 candidatos({ tramos }, cargadores, pago) → lo anterior con `precio`, solo los que valen con `pago`
 
-planificar({ tramos, adverso, soc0, cargadores, curva, pago, minimo = 0, P, preferir?, cargaDestino? })
-  // tramos: con lat/lon y km0 · adverso: Resultado de simular en el escenario adverso (filas[i].e, km, kwh, tCondH)
+planificar({ tramos, escenario, soc0, cargadores, curva, pago, minimo = 0, P, preferir?, cargaDestino? })
+  // tramos: con lat/lon y km0 · escenario: Resultado de simular con el que se planifica, el central (filas[i].e, km, kwh, tCondH); `adverso` se acepta como sinónimo
   // soc0: % al salir · P: parámetros del coche (bateria_util) · preferir: ids de un plan anterior que se mantienen si siguen valiendo
 → { paradas: [{ cargador, id, enDestino, km, desvioKm, distanciaKm, precio, llegaPct, salePct, sobre80,
                 kwhBateria, kwhFacturados, minutosCarga, minutosDesvio, euros }],
@@ -274,7 +278,7 @@ minutosCarga({ curva, bateria, potenciaKw, desde, hasta }) · potenciaCarga(punt
 ```
 
 **Viaje (`calculo.js`).** `planificarViaje(viaje, { cargadores, curva, P }, { pago, previo? }) → { pago, ida, vuelta | null }` sobre un viaje ya calculado (sin
-servicios de ruta ni meteo). La ida sale con su batería; **la vuelta sale con `ida.llegadaPct`** (el % con el que acaba el plan de la ida, escenario adverso),
+servicios de ruta ni meteo). La ida sale con su batería; **la vuelta sale con `ida.llegadaPct`** (el % con el que acaba el plan de la ida, escenario central),
 sea cual sea el veredicto de la vuelta sin paradas. Si la ida no tiene plan, la vuelta queda con `sinPlan: "ida"`. `cambiarParadaViaje(viaje, estado, id, indice, idNuevo, datos)`
 y `alternativasViaje(viaje, estado, id, indice, datos)` operan sobre un trayecto; si cambia el % con el que acaba la ida, la vuelta se recalcula conservando sus paradas si aún valen.
 
@@ -283,7 +287,7 @@ y `alternativasViaje(viaje, estado, id, indice, datos)` operan sobre un trayecto
 - `datos/censo.json`: `{ fuente, url, licencia, publicado, version, generado, nota, estaciones: [{ id, nombre, operador (nuestra marca o, si no casa, el nombre de la fuente), lat, lon, potenciaKw, tomasCc, actualizado? }] }`, una estación por línea. `datos/censo_informe.txt`: informe de diferencias para revisar a mano (cifras, operadores sin casar, cada sitio revisado frente al censo, altas cerca de la ruta); la app no lo carga.
 - `datos/operadores.json`: `{ fecha, fuente, nota, porDefecto: { toyota_go, toyota_active, toyota_activeplus }, operadores: [{ marca, codigos: ["ES*REP"], nombres: ["repsol soluciones"], aceptaToyota, inferido?, sitiosTabla, preciosAprox: { toyota_go, toyota_active, toyota_activeplus, zunder_app, tesla_app } }] }`. El operador del censo casa **por código** (el `ES*XXX` del censo) y, si no hay código o no está, por **nombre** (prefijo del nombre normalizado, por palabras). `aceptaToyota` = está entre los 38 operadores de la tarjeta Toyota (27-nov-2026). `preciosAprox`: la **media** de los precios conocidos de ese operador en la tabla de la tarjeta (27-nov-2026); una tarifa **ausente** en un operador de la tarjeta = sin precio conocido → `porDefecto` (la media de toda la tabla); `null` = esa forma de pago no vale (los `toyota_*` de los que no aceptan la tarjeta, como Tesla); `zunder_app` = 0,55 solo Zunder y `tesla_app` = 0,52 solo Tesla, como en `cargadores.json`. `inferido: true` = el estudio da el casamiento por inferencia (Charging Together SL → Iberdrola | bp pulse, Punto Recargas SL → Powerdot, The F Charging España → Powy). Un operador sin casar queda sin ningún precio: no vale con ninguna forma de pago. Los precios de `operadores.json` salen de los de `cargadores.json` (una prueba lo comprueba): si cambian los precios revisados, se regenera.
 - `cargarDatosCarga` lee también `datos/censo.json` y `datos/operadores.json` (solo cuando se pide planificar: son unos 900 KB) y devuelve `{ cargadores, curva, censo, sinCenso? }`: `censo` son las estaciones ya como cargadores (`js/censo.js`: `precios` del operador para las cinco formas de pago, `sinRevisar: true`). Si falta alguno o no vale, `censo` queda vacío, `sinCenso` es `true` y el plan sigue con la lista revisada sola (`estado.sinCenso`; texto `AVISO_SIN_CENSO`). Los candidatos son `cargadores` + `censo`. **A igualdad de tiempo y coste gana la lista revisada**: en `carga.js` los candidatos de la misma posición van con los revisados primero y el planificador se queda con el primero que ve.
-- Textos (`vista.js`): una parada o alternativa del censo lleva al final «· sin revisar» y su precio va con «≈» («≈ 23,40 €», «≈ 0,65 €/kWh»); en los totales, «≈» delante del coste si alguna parada es del censo; con un plan que use el censo, una línea fija bajo «Calculado con más frío y viento.» (`NOTA_CENSO`). Sin cargadores en la ruta: «No hay cargadores rápidos en esta ruta.». Los demás mensajes («de la lista…») no se han cambiado.
+- Textos (`vista.js`): una parada o alternativa del censo lleva al final «· sin revisar» y su precio va con «≈» («≈ 23,40 €», «≈ 0,65 €/kWh»); en los totales, «≈» delante del coste si alguna parada es del censo; con un plan que use el censo, una línea fija bajo «Calculado con el tiempo previsto.» (`NOTA_CENSO`). Sin cargadores en la ruta: «No hay cargadores rápidos en esta ruta.». Los demás mensajes («de la lista…») no se han cambiado.
 - Fuente y licencia: los datos son de MITECO (Registro de Puntos de Recarga, RIPREE), licencia Creative Commons Attribution 4.0 (ficha del recurso en el catálogo de datos abiertos de MITECO). El fichero del Punto de Acceso Nacional de la DGT dice «licencia y gratuito» con las condiciones del aviso legal de la DGT, que no fija fórmula de cita ni menciona CC BY (solo que no garantiza exactitud ni actualización). Atribución en el pie de `index.html`: «Puntos de recarga: Punto de Acceso Nacional de la DGT y MITECO (CC BY 4.0).»
 
 **Carga en el destino (decisión del usuario, 28-nov).** Con las reglas normales, si la ida acaba con el 10 % la vuelta no llega a ningún cargador. Por eso, **solo en la

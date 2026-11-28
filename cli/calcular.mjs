@@ -32,7 +32,7 @@ la vuelta va de destino a origen sin pasar por ellos.
 Velocidad: --modo ahorro (10 km/h por debajo del límite en autovía y carretera), normal (al límite; por defecto) o rapido
 (10 km/h POR ENCIMA del límite en autovía y carretera). --crucero N (km/h) es el modo personalizado y no se combina con otro --modo.
 --minimo N (%): batería mínima al llegar al destino (por defecto 0). En el camino, la batería nunca baja del 10 % (margen en ruta).
---planificar: añade el plan de paradas de carga de cada trayecto (con más frío y viento). --pago ${PAGOS.join("|")} (por defecto ${PAGO_DEFECTO})
+--planificar: añade el plan de paradas de carga de cada trayecto (con el tiempo previsto). --pago ${PAGOS.join("|")} (por defecto ${PAGO_DEFECTO})
 es cómo pagas: con cada forma solo valen los cargadores con precio para ella; solo vale con --planificar.
 Los cargadores son la lista revisada (datos/cargadores.json) y el censo oficial de toda España (datos/censo.json: «sin revisar» y con precio aproximado «≈»;
 se regenera con node tools/censo.mjs).`;

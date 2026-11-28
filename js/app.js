@@ -472,7 +472,7 @@ async function iniciar() {
     PAGOS.map((p) => h("option", { value: p }, PAGOS_TEXTO[p])));
   selectPago.value = PAGO_DEFECTO;
   const contenidoPlan = h("div", { class: "plan-contenido" });
-  // Bajo «Calculado con más frío y viento.»: solo cuando el plan usa estaciones del censo oficial (sin revisar)
+  // Bajo «Calculado con el tiempo previsto.»: solo cuando el plan usa estaciones del censo oficial (sin revisar)
   const notaCenso = h("p", { class: "ayuda nota-censo", hidden: true }, NOTA_CENSO);
   const notaDirecto = h("p", { class: "ayuda nota-censo", hidden: true }, NOTA_DIRECTO);
   // «Contar cómo funciona este cargador»: abre el correo con los datos del cargador (y nada del viaje)

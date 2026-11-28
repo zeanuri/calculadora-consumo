@@ -247,8 +247,9 @@ const comprobarPago = (pago) => {
 // Argumentos de carga.js para un trayecto: la ida sale con su batería; la vuelta, con la que deja el plan de la ida
 function argumentosPlan(viaje, estado, id, datos) {
   const t = viaje.trayectos.find((x) => x.id === id);
-  const soc0 = id === "ida" ? t.evaluacion.adverso.socNodo[0] : estado.ida.llegadaPct;
-  const args = { tramos: t.tramos, adverso: t.evaluacion.adverso, soc0, cargadores: cargadoresDelPlan(datos), curva: datos.curva, pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
+  // Escenario del plan (usuario, 28-nov): el tiempo PREVISTO (central), no «más frío y viento»; el margen del 10 % hace de colchón
+  const soc0 = id === "ida" ? t.evaluacion.central.socNodo[0] : estado.ida.llegadaPct;
+  const args = { tramos: t.tramos, escenario: t.evaluacion.central, soc0, cargadores: cargadoresDelPlan(datos), curva: datos.curva, pago: estado.pago, minimo: viaje.entrada.minimo, P: datos.P };
   // La vuelta, si no tiene plan con las reglas normales, empieza con una carga en el destino de la ida (= su origen)
   if (id === "vuelta") {
     const d = viaje.trayectos.find((x) => x.id === "ida")?.a;
@@ -268,7 +269,7 @@ function planVuelta(viaje, estado, datos, previa) {
 
 /**
  * Plan de carga de un viaje ya calculado, sin volver a pedir nada a los servicios: cada trayecto se planifica con el escenario
- * adverso («con más frío y viento»). La vuelta sale con el % con el que acaba el plan de la ida; si la ida no tiene plan, la vuelta
+ * central (el tiempo previsto). La vuelta sale con el % con el que acaba el plan de la ida; si la ida no tiene plan, la vuelta
  * queda con sinPlan "ida". `datos` = { cargadores, curva, P, censo?, sinCenso? } (lo de `cargarDatosCarga` más P). `previo` (opcional): un estado anterior cuyas paradas de la vuelta se mantienen si siguen valiendo.
  * → { pago, ida: plan, vuelta: plan | null } (forma del plan en carga.js).
  */

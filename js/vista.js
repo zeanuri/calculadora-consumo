@@ -333,10 +333,10 @@ export const PAGOS_TEXTO = {
 };
 export const nombrePago = (pago) => PAGOS_TEXTO[pago] ?? String(pago);
 
-export const NOTA_PLAN = "Calculado con más frío y viento.";
+export const NOTA_PLAN = "Calculado con el tiempo previsto.";
 export const MENSAJE_SIN_PLAN = "Con los cargadores rápidos conocidos no se puede hacer este trayecto.";
 export const MENSAJE_SIN_CARGADORES = "No hay cargadores rápidos en esta ruta.";
-/** Bajo «Calculado con más frío y viento.», cuando el plan usa estaciones del censo oficial (sin revisar). */
+/** Bajo «Calculado con el tiempo previsto.», cuando el plan usa estaciones del censo oficial (sin revisar). */
 export const NOTA_CENSO = "Cargadores sin revisar: datos oficiales (DGT/MITECO) y precio aproximado; compruébalo en la app del operador.";
 /** Cuando no se ha podido cargar el censo: el plan solo usa la lista revisada. */
 export const AVISO_SIN_CENSO = "No se ha podido cargar el censo oficial de cargadores: el plan usa solo la lista revisada (de momento, Bilbao-Madrid).";

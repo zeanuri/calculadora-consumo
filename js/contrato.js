@@ -21,6 +21,7 @@ export const POTENCIA_MIN_KW = 50; // usuario, 28-nov: nunca un cargador de meno
 export const RADIO_CARGA_DESTINO_KM = 10; // la carga en el destino (primera parada de la vuelta) admite cargadores a ≤ 10 km del destino
 export const FACTOR_DESVIO = 1.3;       // km de desvío = 2 × FACTOR_DESVIO × distancia en línea recta
 export const V_DESVIO_KMH = 40;         // velocidad del desvío
+export const PENALIZACION_PARADA_MIN = 20; // usuario, 28-nov («Bilbao-Madrid 2 paradas ni hablar»): al ELEGIR el plan, cada parada cuenta 20 min (los 10 de gestión que se muestran + 10 de preferir menos paradas)
 export const MIN_POR_PARADA = 10;       // penalización fija por parada, en minutos (aparcar, enchufar, pagar; decisión del usuario, 28-nov: 10)
 export const MARGEN_EMPATE_MIN = 5;     // dos planes a ±5 min o menos están empatados: gana el de menos paradas del censo (más de la lista revisada)
 export const TOPE_CARGA = 80;           // no se carga por encima de este % (salvo que ningún plan quepa; entonces 100)
