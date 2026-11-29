@@ -1,4 +1,4 @@
-INFORME DE DIFERENCIAS · censo oficial de puntos de recarga frente a la lista revisada (cargadores.json) · 2026-11-28
+INFORME DE DIFERENCIAS · censo oficial de puntos de recarga frente a la lista revisada (cargadores.json) · 2026-11-29
 Fuente: https://nap.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml · publicado 2026-11-28T10:16:26.823+01:00 · versión 20261128
 cargadores.json no se ha tocado: este informe es para revisar a mano.
 
