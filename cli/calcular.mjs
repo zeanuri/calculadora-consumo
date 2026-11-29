@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Línea de órdenes de la Calculadora de Consumo: el mismo cálculo que la página, en Node ≥ 24.
+// Línea de órdenes de ViajarEV: el mismo cálculo que la página, en Node ≥ 24.
 //
 //   node cli/calcular.mjs --origen "43.263,-2.935" --destino "42.340,-3.704" --salida "2026-12-01 08:00"
 //        [--por "lat,lon[,nombre]"]... [--vuelta "2026-12-01 17:00"] [--soc 95] [--modo ahorro|normal|rapido | --crucero 120]

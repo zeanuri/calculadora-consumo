@@ -714,7 +714,7 @@ async function iniciar() {
     btnCalcular.disabled = true;
   }
 
-  // ---- «Mi coche»: la ficha (Marca → Modelo → Versión → Año, batería disponible, factor de consumo, carga rápida máxima) se guarda en el dispositivo.
+  // ---- «Mi coche»: la ficha (Marca → Modelo → Año → Versión, batería disponible, factor de consumo, carga rápida máxima) se guarda en el dispositivo.
   // Lista cerrada (usuario, 28-nov): el coche se elige del listado de eléctricos de batería matriculados en España desde 2020 con al menos 250 km WLTP
   // (datos/vehiculos_es.json, que se carga al abrir la página). Quien no está en el listado no puede usar la app: «Mi coche no está» solo explica eso y
   // ofrece «Proponer un coche que falta» (mailto). Una ficha guardada que no corresponde a un grupo del listado (las viejas de texto libre, un grupo que ya no
@@ -1372,7 +1372,7 @@ async function iniciar() {
   $("#exportar-favoritos").addEventListener("click", () => {
     const enlace = h("a", {
       href: URL.createObjectURL(new Blob([favoritos.exportar()], { type: "application/json" })),
-      download: "favoritos-calculadora-consumo.json",
+      download: "favoritos-viajarev.json",
     });
     document.body.append(enlace);
     enlace.click();

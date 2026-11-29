@@ -1,4 +1,4 @@
-# Calculadora de Consumo
+# ViajarEV
 
 Coche de referencia: Toyota C-HR+ (factor de consumo 1); con la ficha «Mi coche» sirve para cualquier eléctrico de la lista.
 
@@ -70,7 +70,7 @@ Cada coche necesita su configuración (la ficha es obligatoria: hasta que no la 
 | Potencia máxima de carga rápida | 150 kW | de 20 a 400 |
 
 - **Batería disponible** es lo que la calculadora toma como el 100 %: el veredicto, los porcentajes y la parte 2 se calculan sobre ella.
-- **Factor de consumo**: 1 = gasta como un C-HR+; 1,1 = un 10 % más; 0,9 = un 10 % menos (multiplica la energía que gasta cada tramo; no cambia lo que recupera en las bajadas). Antes era un campo del formulario de cada viaje; el que tuvieras guardado (si no tenías ficha y era distinto de 1) aparece ya escrito en la ficha, para que lo guardes con ella. Si no es 1, el resultado lo dice: «Coche: Toyota C-HR+ Electric 350 AWD-i · 77 kWh · 4x4 2026, consumo ×1,17.»
+- **Factor de consumo**: 1 = gasta como un C-HR+; 1,1 = un 10 % más; 0,9 = un 10 % menos (multiplica la energía que gasta cada tramo; no cambia lo que recupera en las bajadas). Si no es 1, el resultado lo dice: «Coche: Toyota C-HR+ Electric 350 AWD-i · 77 kWh · 4x4 2026, consumo ×1,17.»
 - **Potencia máxima de carga rápida** escala la curva de carga del C-HR+ (150 kW como máximo): con 300 kW se carga en la mitad de tiempo y con 100 kW, en más. El tope de cada cargador sigue mandando.
 - El resto de la física (masa, resistencia al aire…) sigue siendo la del C-HR+: el factor es lo que adapta el consumo de otro coche.
 - Un dato que falta o no vale en lo guardado se sustituye por el de por defecto; si lo escribes tú fuera de rango, la ficha te lo dice y no guarda. Al cambiar de coche se quita el resultado que hubiera en pantalla.
@@ -79,7 +79,7 @@ Cada coche necesita su configuración (la ficha es obligatoria: hasta que no la 
 
 **Qué coches entran.** Todos tienen autonomía y consumo WLTP publicados y al menos 250 km de autonomía WLTP (decisión del usuario, 28-nov-2026; sin corte por kW, porque la potencia de la DGT no es comparable entre marcas). Un grupo sin WLTP en la DGT se descarta si su modelo tiene otros grupos con ella; si el modelo no tiene ninguno, solo entra si una web oficial del fabricante da la cifra (con un intervalo, el extremo más desfavorable; hoy han entrado nueve: ID. Buzz Pro LR, GTX LR y 4MOTION LR, tres Cayenne, Eclipse Cross EV, EQS 500 4MATIC y Denza Z9GT) y, si no, se descarta. El informe `datos/vehiculos_es_informe.txt` cuenta cada caso.
 
-Los datos de la lista son los **microdatos de matriculaciones de la DGT** (condiciones de reutilización de [datos.gob.es](https://datos.gob.es/avisolegal): cita de la fuente y fecha de la última actualización, que salen en el pie) cruzados, para batería y carga, con [Open EV Data](https://github.com/KilowattApp/open-ev-data) (MIT) y con una lista propia revisada (hoy, las dos versiones del C-HR+). **Regenerar** (a mano, sin tarea mensual; ~30 s con la caché llena, la primera vez unos 0,8 GB): `node tools/matriculaciones.mjs` baja los meses desde 2020-01 a una caché fuera del repo (`--cache`), escribe `datos/vehiculos_es.json` (~290 KB) y `datos/vehiculos_es_informe.txt` (meses leídos y los que la DGT no publica, grupos, descartes, cruces, tracción); después hay que poner la nueva fecha de «datos hasta» en el pie de `index.html`. `datos/coches_propios.json` se edita a mano y manda sobre todo; `node tools/coches.mjs` regenera `datos/coches.json` (Open EV Data, la fuente del cruce).
+Los datos de la lista son los **microdatos de matriculaciones de la DGT** (condiciones de reutilización de [datos.gob.es](https://datos.gob.es/avisolegal): cita de la fuente y fecha de la última actualización, que salen en el pie) cruzados, para batería y carga, con [Open EV Data](https://github.com/KilowattApp/open-ev-data) (MIT) y con una lista propia revisada (hoy, las dos versiones del C-HR+). **Regenerar** (a mano, sin tarea mensual; ~30 s con la caché llena, la primera vez unos 0,8 GB): `node tools/matriculaciones.mjs` baja los meses desde 2020-01 a una caché fuera del repo (`--cache`), escribe `datos/vehiculos_es.json` (~225 KB) y `datos/vehiculos_es_informe.txt` (meses leídos y los que la DGT no publica, grupos, descartes, cruces, tracción); después hay que poner la nueva fecha de «datos hasta» en el pie de `index.html`. `datos/coches_propios.json` se edita a mano y manda sobre todo; `node tools/coches.mjs` regenera `datos/coches.json` (Open EV Data, la fuente del cruce).
 
 ## Planificar la carga (parte 2)
 

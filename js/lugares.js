@@ -1,4 +1,4 @@
-// Lugares de la Calculadora de Consumo: sugerencias (Photon), búsqueda precisa (Nominatim),
+// Lugares de ViajarEV: sugerencias (Photon), búsqueda precisa (Nominatim),
 // dirección de un punto del mapa y favoritos en localStorage. Corre en el navegador y en Node ≥ 24.
 // Contrato: docs/CONTRATO.md § Lugares.
 //
@@ -427,13 +427,13 @@ export function crearFavoritos({ almacen, generarId = idNuevo, ahora = () => new
       try {
         d = JSON.parse(texto);
       } catch {
-        throw fallo("Este fichero no es una copia de favoritos de la Calculadora de Consumo (no se puede leer como JSON).");
+        throw fallo("Este fichero no es una copia de favoritos de ViajarEV (no se puede leer como JSON).");
       }
       if (!d || typeof d !== "object" || d.app !== APP || d.tipo !== "favoritos" || !Array.isArray(d.favoritos)) {
-        throw fallo("Este fichero no es una copia de favoritos de la Calculadora de Consumo.");
+        throw fallo("Este fichero no es una copia de favoritos de ViajarEV.");
       }
       if (d.version !== 1) {
-        throw fallo("Esta copia es de otra versión de la Calculadora de Consumo y no se puede leer. Actualiza la página o usa una copia más reciente.");
+        throw fallo("Esta copia es de otra versión de ViajarEV y no se puede leer. Actualiza la página o usa una copia más reciente.");
       }
       const lista = leer();
       const claves = new Set(lista.map(claveDuplicado));

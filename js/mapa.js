@@ -1,4 +1,4 @@
-// Mapa con chincheta de la Calculadora de Consumo (solo navegador). Usa Leaflet 1.9.4, copiado en
+// Mapa con chincheta de ViajarEV (solo navegador). Usa Leaflet 1.9.4, copiado en
 // vendor/leaflet/: la página carga antes vendor/leaflet/leaflet.css y vendor/leaflet/leaflet.js
 // (este define el global `L`). Teselas de OpenStreetMap (uso interactivo ligero, con atribución).
 //

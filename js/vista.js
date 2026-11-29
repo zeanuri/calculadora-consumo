@@ -475,7 +475,7 @@ export function correoCargador({ cargador: c, precio, pago, aprox = false, coche
     "Otros (horario, acceso, servicios, cable corto…):",
     "",
   ];
-  return mailto(`Calculadora de Consumo: experiencia en ${nombre}`, sinNb(lineas.join("\n")));
+  return mailto(`ViajarEV: experiencia en ${nombre}`, sinNb(lineas.join("\n")));
 }
 
 export const TEXTO_PROPONER_COCHE = "Proponer un coche que falta";
@@ -486,7 +486,7 @@ export const TEXTO_PROPONER_COCHE = "Proponer un coche que falta";
  */
 export function correoCoche() {
   return mailto("Coche que falta", [
-    "Coche que falta en la Calculadora de Consumo",
+    "Coche que falta en ViajarEV",
     `Solo se incluyen coches con al menos ${AUTONOMIA_MIN_WLTP_KM} km de autonomía WLTP.`,
     "",
     "Marca:",
@@ -505,8 +505,8 @@ export function correoCoche() {
 
 /** `mailto:` «Proponer un cargador que falta»: un cuerpo guía; no lleva ningún dato del viaje. */
 export function correoPropuesta() {
-  return mailto("Calculadora de Consumo: proponer un cargador", [
-    "Cargador que falta en la Calculadora de Consumo",
+  return mailto("ViajarEV: proponer un cargador", [
+    "Cargador que falta en ViajarEV",
     "",
     "Nombre del sitio:",
     "Dirección o enlace de mapa:",

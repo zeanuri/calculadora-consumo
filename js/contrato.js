@@ -1,4 +1,4 @@
-// Constantes compartidas de la Calculadora de Consumo. Solo las cambia el principal (ver docs/CONTRATO.md).
+// Constantes compartidas de ViajarEV. Solo las cambia el principal (ver docs/CONTRATO.md).
 
 export const TRAMO_M = 250;
 

@@ -545,7 +545,7 @@ test("«Contar cómo funciona este cargador»: mailto bien codificado con los da
   const { para, asunto, cuerpo } = desmontar(url);
   assert.equal(para, CORREO_DESARROLLO);
   assert.equal(CORREO_DESARROLLO, "developer@zeanuri.com");
-  assert.equal(asunto, "Calculadora de Consumo: experiencia en Navarrete, Área & «Sol»");
+  assert.equal(asunto, "ViajarEV: experiencia en Navarrete, Área & «Sol»");
   const lineas = cuerpo.split("\n");
   assert.deepEqual(lineas.slice(0, 9), [
     "Cargador: Navarrete, Área & «Sol»", "Operador: TotalEnergies", "Id: censo-2023002856", "Posición: 42.41235, -2.56000", "Dato de: censo oficial (sin revisar)",
@@ -577,7 +577,7 @@ test("«Proponer un cargador que falta» (pie) y la frase de privacidad; las par
   assert.equal(m[1].replaceAll("&amp;", "&"), correoPropuesta());
   const { para, asunto, cuerpo } = desmontar(correoPropuesta());
   assert.equal(para, "developer@zeanuri.com");
-  assert.equal(asunto, "Calculadora de Consumo: proponer un cargador");
+  assert.equal(asunto, "ViajarEV: proponer un cargador");
   assert.deepEqual(cuerpo.split("\n").filter((l) => l.endsWith(":")), ["Nombre del sitio:", "Dirección o enlace de mapa:", "Operador:", "Potencia (kW):", "Número de cargadores:", "Precio (si lo sabes):"]);
   const texto = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
   assert.ok(texto.includes("Lo que cuentas se envía por tu correo; solo lleva los datos del cargador y lo que escribas."));

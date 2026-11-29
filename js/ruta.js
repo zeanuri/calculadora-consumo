@@ -1,4 +1,4 @@
-// Ruta de la Calculadora de Consumo: Valhalla (ruta y atributos de cada arista), Open-Meteo Elevation
+// Ruta de ViajarEV: Valhalla (ruta y atributos de cada arista), Open-Meteo Elevation
 // (altitud: Valhalla /height, con Open-Meteo de reserva), troceo en tramos de 250 m y caché de ruta. Forma de salida en docs/CONTRATO.md § Ruta.
 // Corre igual en el navegador y en Node ≥ 24; sin dependencias.
 

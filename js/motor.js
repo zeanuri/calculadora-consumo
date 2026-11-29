@@ -1,4 +1,4 @@
-// Motor de cálculo de la Calculadora de Consumo: misma física, línea a línea, que simular() de
+// Motor de cálculo de ViajarEV: misma física, línea a línea, que simular() de
 // calculadora.py (ver docs/CONTRATO.md § Motor). Sin red, sin DOM, sin dependencias.
 import { LIMITE_SIN_DATO, TRAMO_M, redondeo } from "./contrato.js";
 
